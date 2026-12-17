@@ -14,8 +14,8 @@ const MODELOS = [
   'nvidia/nemotron-3.5-lightning-free',
 ]
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const MAX_POR_ESPACIO = 30 // consultas por día y por navegador
-const MAX_GLOBAL = 600 // consultas por día en total
+const MAX_POR_ESPACIO = 60 // consultas por día y por navegador
+const MAX_GLOBAL = 1200 // consultas por día en total
 
 export const recortar = (texto, max) => (typeof texto === 'string' ? texto.slice(0, max) : '')
 

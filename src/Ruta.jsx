@@ -1,21 +1,15 @@
 import { useRef, useState } from 'react'
-import { ETAPAS, TIPOS, evaluar } from './caso.js'
 import { MIN_CV, leerArchivo, sinContacto } from './cv.js'
 
-// Rutas creadas con una versión anterior guardaban otros nombres.
-const ANTERIOR = {
-  delegacion: 'alcance', descripcion: 'encargo', discernimiento: 'control', diligencia: 'firma',
-  automatizacion: 'puntual', aumento: 'conjunto', agencia: 'rutina',
-}
-const nombreDe = (lista, id) => lista.find((x) => x.id === (ANTERIOR[id] ?? id))?.nombre ?? ''
 const CAMPOS = [
+  { id: 'meta', nombre: 'Trabajo que buscas' },
   { id: 'rol', nombre: 'Rol' },
   { id: 'sector', nombre: 'Sector' },
   { id: 'experiencia', nombre: 'Experiencia' },
   { id: 'estudios', nombre: 'Estudios' },
 ]
 
-function Subir({ espacio, onListo, onEjemplo }) {
+function Subir({ espacio, onListo }) {
   const [texto, setTexto] = useState('')
   const [meta, setMeta] = useState('')
   const [archivo, setArchivo] = useState('')
@@ -64,8 +58,8 @@ function Subir({ espacio, onListo, onEjemplo }) {
       <h1>Descubre qué habilidades de IA necesitas para conseguir el trabajo que buscas.</h1>
       <p className="bajada">
         Dinos a qué trabajo apuntas y sube tu CV. Recibes las habilidades de IA que ese trabajo pide,
-        cuáles ya tienes y cuáles te faltan, y un plan de práctica. Cada práctica deja una evidencia
-        que puedes mostrar en una entrevista.
+        cuáles ya tienes y cuáles te faltan. Después las practicas aquí mismo, una por una, con una IA
+        y con evaluación.
       </p>
 
       <section className="contexto">
@@ -81,8 +75,8 @@ function Subir({ espacio, onListo, onEjemplo }) {
           <h2>Qué te llevas</h2>
           <ul>
             <li><strong>Un diagnóstico:</strong> las 5 habilidades de IA que pide el trabajo que buscas, y cuáles te faltan.</li>
-            <li><strong>Un plan:</strong> 5 prácticas cortas con tareas reales de ese trabajo.</li>
-            <li><strong>Evidencia:</strong> una ficha por práctica, para tu CV o tu próxima entrevista.</li>
+            <li><strong>Práctica real:</strong> 5 ejercicios de 15 minutos en los que le pides un trabajo a una IA, aquí mismo, y revisas lo que responde.</li>
+            <li><strong>Evaluación:</strong> qué hiciste bien, qué mejorar y cómo contar cada habilidad en una entrevista.</li>
           </ul>
         </div>
       </section>
@@ -90,7 +84,7 @@ function Subir({ espacio, onListo, onEjemplo }) {
       <ol className="tres-pasos">
         <li><span>1</span><div><strong>Cuéntanos qué buscas</strong>El cargo y tu CV. 2 minutos.</div></li>
         <li><span>2</span><div><strong>Recibe tu diagnóstico</strong>Habilidades y plan. 1 minuto.</div></li>
-        <li><span>3</span><div><strong>Practica y guarda evidencia</strong>Unos 20 minutos por práctica, a tu ritmo.</div></li>
+        <li><span>3</span><div><strong>Practica y recibe evaluación</strong>15 minutos por habilidad, a tu ritmo.</div></li>
       </ol>
 
       <h2 className="empieza">Empieza aquí</h2>
@@ -170,189 +164,116 @@ function Subir({ espacio, onListo, onEjemplo }) {
         El texto se envía a un modelo de IA para analizarlo y no se guarda. En este navegador queda
         solo el resumen y el plan, que puedes corregir o borrar cuando quieras.
       </p>
-      <p className="nota-privacidad">
-        ¿Quieres ver primero cómo es una práctica?{' '}
-        <button type="button" className="quitar" onClick={onEjemplo}>
-          Abre un ejemplo resuelto
-        </button>
-        .
-      </p>
     </>
   )
 }
 
-export default function Ruta({ ruta, casos, espacio, onGuardar, onPracticar, onAbrir, onBorrar, onEjemplo }) {
-  if (!ruta) return <Subir espacio={espacio} onListo={onGuardar} onEjemplo={onEjemplo} />
+const ESTADO = {
+  logrado: 'Lograda',
+  curso: 'En curso',
+  base: 'Tienes base',
+  desarrollar: 'Por desarrollar',
+}
+
+export default function Ruta({ ruta, espacio, onGuardar, onPracticar, onBorrar }) {
+  if (!ruta) return <Subir espacio={espacio} onListo={onGuardar} />
 
   const { perfil, pasos } = ruta
   const cambiarPerfil = (campo, valor) => onGuardar({ perfil: { ...perfil, [campo]: valor }, ruta: pasos }, true)
-  const avance = pasos.map((p) => {
-    const caso = casos.find((c) => c.id === p.casoId)
-    return { caso, listo: caso ? evaluar(caso).listo : false }
+  const filas = pasos.map((p) => {
+    const h = (perfil.habilidades ?? []).find((x) => x.nombre === p.habilidad)
+    const estado = p.practica?.logrado ? 'logrado' : p.practica?.leccion ? 'curso' : (h?.nivel ?? 'desarrollar')
+    return { nombre: p.habilidad || p.titulo, porque: h?.porque || p.porque, estado, practica: p.titulo }
   })
-  const listos = avance.filter((a) => a.listo).length
-  const habilidades = (perfil.habilidades ?? []).map((h) => {
-    const i = pasos.findIndex((p) => p.habilidad === h.nombre)
-    return { ...h, paso: i, demostrada: i >= 0 && avance[i].listo }
-  })
-  const demostradas = habilidades.filter((h) => h.demostrada).length
-  const siguiente = avance.findIndex((a) => !a.listo)
+  const logradas = filas.filter((f) => f.estado === 'logrado').length
+  const siguiente = filas.findIndex((f) => f.estado !== 'logrado')
 
   return (
     <>
       <p className="sobretitulo">Mi plan</p>
-      <h1>{perfil.meta ? `Tu plan para: ${perfil.meta}` : perfil.rol || 'Tu plan'}</h1>
+      <h1>{perfil.meta ? `Tu plan para: ${perfil.meta}` : 'Tu plan'}</h1>
       <p className="bajada">{perfil.resumen}</p>
 
       {siguiente >= 0 ? (
         <section className="siguiente">
           <div>
-            <p className="sobretitulo">Tu siguiente paso</p>
+            <p className="sobretitulo">Qué hacer ahora</p>
             <h2>
-              Práctica {siguiente + 1}: {pasos[siguiente].titulo}
+              {filas[siguiente].estado === 'curso' ? 'Continúa' : 'Practica'}: {filas[siguiente].nombre}
             </h2>
             <p>
-              {avance[siguiente].caso
-                ? 'Ya la empezaste. Termínala para dar por demostrada la habilidad.'
-                : 'Toma unos 20 minutos. El asistente te acompaña en cada paso y al final copias tu ficha de evidencia.'}
+              15 minutos. Le pides un trabajo a una IA aquí mismo, revisas lo que responde y recibes tu
+              evaluación.
             </p>
           </div>
-          <button
-            type="button"
-            className="boton"
-            onClick={() => (avance[siguiente].caso ? onAbrir(avance[siguiente].caso.id) : onPracticar(siguiente))}
-          >
-            {avance[siguiente].caso ? 'Seguir la práctica' : 'Empezar la práctica'} →
+          <button type="button" className="boton" onClick={() => onPracticar(siguiente)}>
+            {filas[siguiente].estado === 'curso' ? 'Continuar' : 'Empezar'} →
           </button>
         </section>
       ) : (
         <section className="siguiente">
           <div>
             <p className="sobretitulo">Plan completo</p>
-            <h2>Terminaste las {pasos.length} prácticas.</h2>
-            <p>Abre cada una, ve al paso Cierre y copia su ficha: ese es el material para tu CV y tus entrevistas.</p>
+            <h2>Lograste las {filas.length} habilidades.</h2>
+            <p>
+              Abre cada práctica para copiar la frase de entrevista y el pedido modelo. Úsalos en tu CV
+              y en tu trabajo.
+            </p>
           </div>
         </section>
       )}
 
-      {habilidades.length > 0 ? (
-        <section className="bloque">
-          <h2>
-            Habilidades de IA para ese trabajo · {demostradas} de {habilidades.length} demostradas
-          </h2>
-          <p className="campo-ayuda">
-            Es una propuesta hecha a partir de tu CV y del trabajo que indicaste, no una medición del
-            mercado. Una habilidad queda demostrada cuando terminas su práctica.
-          </p>
-          <ul className="habilidades">
-            {habilidades.map((h) => (
-              <li key={h.nombre} className={h.demostrada ? 'demostrada' : h.nivel}>
-                <div className="habilidad-cabecera">
-                  <h3>{h.nombre}</h3>
-                  <span className="nivel">
-                    {h.demostrada ? '✓ Demostrada' : h.nivel === 'base' ? 'Tienes base' : 'Por desarrollar'}
-                  </span>
-                </div>
-                <p>{h.porque}</p>
-                {h.evidencia && <p className="campo-ayuda">{h.evidencia}</p>}
-                {h.paso >= 0 && !h.demostrada && (
-                  <button
-                    type="button"
-                    className="quitar"
-                    onClick={() => (avance[h.paso].caso ? onAbrir(avance[h.paso].caso.id) : onPracticar(h.paso))}
-                  >
-                    {avance[h.paso].caso ? 'Seguir la práctica' : 'Practicarla'} (paso {h.paso + 1})
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <p className="aviso">
-          Este plan es de una versión anterior y no trae el diagnóstico de habilidades. Para verlo,
-          borra tu perfil al final de la página y sube tu CV de nuevo.
+      <section className="bloque">
+        <h2>
+          Tus habilidades de IA · {logradas} de {filas.length} logradas
+        </h2>
+        <p className="campo-ayuda">
+          Es una propuesta hecha a partir de tu CV y del trabajo que indicaste, no una medición del
+          mercado. Una habilidad queda lograda cuando su práctica sale bien.
         </p>
-      )}
+        <ol className="habilidades">
+          {filas.map((f, i) => (
+            <li key={i} className={f.estado}>
+              <div className="habilidad-cabecera">
+                <h3>
+                  {i + 1}. {f.nombre}
+                </h3>
+                <span className="nivel">
+                  {f.estado === 'logrado' ? '✓ ' : ''}
+                  {ESTADO[f.estado]}
+                </span>
+              </div>
+              <p>{f.porque}</p>
+              <p className="campo-ayuda">Práctica: {f.practica}</p>
+              <button
+                type="button"
+                className={i === siguiente ? 'boton' : 'boton secundario'}
+                onClick={() => onPracticar(i)}
+              >
+                {f.estado === 'logrado' ? 'Ver o repetir' : f.estado === 'curso' ? 'Continuar' : 'Practicar'}
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
 
       <details className="opcional">
         <summary>Tu perfil (salió de tu CV)</summary>
-        <section>
-        <p className="campo-ayuda">Salió de tu CV. Corrige lo que no calce: la ruta y el asistente lo usan.</p>
+        <p className="campo-ayuda">Corrige lo que no calce: el asistente y las prácticas lo usan.</p>
         <div className="perfil-campos">
           {CAMPOS.map((c) => (
             <label key={c.id}>
               <span>{c.nombre}</span>
-              <input type="text" value={perfil[c.id]} onChange={(e) => cambiarPerfil(c.id, e.target.value)} />
+              <input type="text" value={perfil[c.id] ?? ''} onChange={(e) => cambiarPerfil(c.id, e.target.value)} />
             </label>
           ))}
         </div>
-        <div className="perfil-listas">
-          <div>
-            <h3>Lo que puedes encargar</h3>
-            <ul>
-              {perfil.tareas.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <h3>Lo que sigue siendo tuyo</h3>
-            <ul>
-              {perfil.fortalezas.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        </section>
       </details>
 
-      <section className="bloque">
-        <h2>
-          Tu plan de práctica · {listos} de {pasos.length} listos
-        </h2>
-        <ol className="ruta">
-          {pasos.map((p, i) => {
-            const { caso, listo } = avance[i]
-            return (
-              <li key={i} className={`ruta-paso ${listo ? 'listo' : ''}`}>
-                <span className="ruta-numero" aria-hidden="true">
-                  {listo ? '✓' : i + 1}
-                </span>
-                <div>
-                  <p className="ruta-etiquetas">
-                    {p.habilidad ? `Habilidad: ${p.habilidad}` : `Foco: ${nombreDe(ETAPAS, p.etapa ?? p.competencia)}`} · {nombreDe(TIPOS, p.modo)}
-                    {caso && <strong> · {listo ? 'Listo para firmar' : 'En curso'}</strong>}
-                  </p>
-                  <h3>{p.titulo}</h3>
-                  <p>{p.porque}</p>
-                  <p className="ruta-caso">
-                    <span>Caso de práctica</span> {p.caso.titulo}
-                  </p>
-                  {p.portafolio && (
-                    <p className="ruta-caso">
-                      <span>Evidencia que te deja</span> {p.portafolio}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    className={caso ? 'boton secundario' : 'boton'}
-                    onClick={() => (caso ? onAbrir(caso.id) : onPracticar(i))}
-                  >
-                    {caso ? 'Abrir la práctica' : 'Empezar esta práctica'}
-                  </button>
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
-
       <p className="nota-privacidad">
-        Tu perfil se guarda solo en este navegador.{' '}
+        Tu plan se guarda solo en este navegador.{' '}
         <button type="button" className="quitar" onClick={onBorrar}>
-          Borrar mi perfil y subir otro CV
+          Borrar mi plan y empezar de nuevo
         </button>
       </p>
     </>

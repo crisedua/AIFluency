@@ -2349,3 +2349,227 @@ details.opcional {
 .casos[hidden] {
   display: none;
 }
+
+/* ——— Práctica guiada ——— */
+
+.migas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 0 0 20px;
+  color: var(--gris);
+  font-size: 0.9rem;
+}
+
+.momentos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: -16px 0 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.momentos li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 3px solid var(--linea);
+  color: var(--gris);
+  font-size: 0.95rem;
+}
+
+.momentos li span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--linea);
+  border-radius: 50%;
+  font-size: 0.8rem;
+}
+
+.momentos li.actual {
+  border-color: var(--acento);
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.momentos li.actual span,
+.momentos li.hecho span {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: #fff;
+}
+
+.momentos li.hecho {
+  border-color: var(--acento);
+}
+
+.grande {
+  max-width: 68ch;
+  font-size: 1.08rem;
+}
+
+.bien-mal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.bien-mal p {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+}
+
+.bien-mal strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bien-mal .bien {
+  background: var(--acento-suave);
+}
+
+.bien-mal .mal {
+  background: var(--falla-suave);
+}
+
+.lista-pasos {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.material,
+.respuesta-ia {
+  margin: 8px 0 0;
+  padding: 16px 18px;
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.respuesta-ia {
+  background: var(--hoja);
+  border-left: 4px solid var(--tinta);
+}
+
+.tarea {
+  padding: 20px 22px;
+  background: var(--acento-suave);
+  border-radius: 14px;
+}
+
+.tarea textarea {
+  background: var(--hoja);
+}
+
+.pistas {
+  margin-top: 12px;
+  color: var(--gris);
+}
+
+.pistas summary {
+  cursor: pointer;
+}
+
+.espera {
+  padding: 40px 0;
+  color: var(--gris);
+  text-align: center;
+}
+
+.evaluacion {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evaluacion li {
+  display: flex;
+  gap: 12px;
+}
+
+.evaluacion li > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.evaluacion .si > span {
+  background: var(--acento);
+}
+
+.evaluacion .no > span {
+  background: var(--falla);
+}
+
+.evaluacion p {
+  margin: 2px 0 0;
+  color: var(--gris);
+}
+
+.banner.nivel-en-camino {
+  background: var(--duda-suave);
+}
+
+.banner.nivel-en-camino h2 {
+  color: var(--duda);
+}
+
+.evidencia {
+  padding: 20px 22px;
+  background: var(--acento-suave);
+  border-radius: 14px;
+}
+
+.habilidades li.logrado {
+  border-left-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.habilidades li.curso {
+  border-left-color: var(--tinta);
+}
+
+.logrado .nivel {
+  color: var(--acento);
+}
+
+.curso .nivel {
+  color: var(--tinta);
+}
+
+.habilidades .boton {
+  margin-top: 10px;
+}
+
+@media (max-width: 760px) {
+  .momentos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .bien-mal {
+    grid-template-columns: 1fr;
+  }
+}
