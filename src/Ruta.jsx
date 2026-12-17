@@ -118,7 +118,7 @@ function Subir({ espacio, onListo }) {
       )}
       <div className="avance">
         <button type="button" className="boton" disabled={ocupado || texto.trim().length < MIN_CV} onClick={analizar}>
-          {estado === 'analizando' ? 'Analizando… puede tardar un minuto' : 'Analizar y crear mi ruta'}
+          {estado === 'analizando' ? 'Analizando… puede tardar un par de minutos' : 'Analizar y crear mi ruta'}
         </button>
       </div>
       <p className="nota-privacidad">
