@@ -1725,3 +1725,205 @@ h1 {
     grid-column: 2;
   }
 }
+
+/* ---------- Mi ruta: perfil y pasos a partir del CV ---------- */
+
+.vistas {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.vistas .enlace.activo {
+  text-decoration: none;
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.bajada {
+  color: var(--gris);
+  font-size: 1.05rem;
+  max-width: 60ch;
+  margin: 8px 0 28px;
+}
+
+.soltar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 22px;
+  margin-bottom: 22px;
+  border: 1.5px dashed var(--linea);
+  border-radius: 10px;
+  color: var(--gris);
+  font-size: 0.92rem;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.soltar.encima {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.aviso-error {
+  color: var(--falla);
+  background: var(--falla-suave);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.92rem;
+}
+
+.nota-privacidad {
+  color: var(--gris);
+  font-size: 0.82rem;
+  margin-top: 26px;
+  max-width: 62ch;
+}
+
+.perfil-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin: 14px 0 22px;
+}
+
+.perfil-campos label span {
+  display: block;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gris);
+  margin-bottom: 4px;
+}
+
+.perfil-campos input[type='text'] {
+  width: 100%;
+}
+
+.perfil-listas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.perfil-listas h3,
+.ruta-paso h3 {
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  margin: 0 0 6px;
+}
+
+.perfil-listas ul,
+.comprobar ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--tinta);
+  font-size: 0.94rem;
+}
+
+.perfil-listas li,
+.comprobar li {
+  margin-bottom: 5px;
+}
+
+.ruta {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  position: relative;
+}
+
+.ruta::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: var(--linea);
+}
+
+.ruta-paso {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 18px;
+  padding: 4px 0 30px;
+  position: relative;
+}
+
+.ruta-numero {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--hoja);
+  border: 1px solid var(--linea);
+  font-family: var(--serif);
+  color: var(--gris);
+  z-index: 1;
+}
+
+.ruta-paso.listo .ruta-numero {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: #fff;
+}
+
+.ruta-etiquetas {
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gris);
+  margin: 6px 0 4px;
+}
+
+.ruta-etiquetas strong {
+  color: var(--acento);
+}
+
+.ruta-paso p {
+  margin: 0 0 8px;
+}
+
+.ruta-caso {
+  font-size: 0.94rem;
+}
+
+.ruta-caso span {
+  display: inline-block;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gris);
+  margin-right: 6px;
+}
+
+.ruta-paso .boton {
+  margin-top: 6px;
+}
+
+.comprobar {
+  background: var(--acento-suave);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin: 0 0 24px;
+  font-size: 0.94rem;
+}
+
+.comprobar strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 640px) {
+  .perfil-campos,
+  .perfil-listas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vistas {
+    gap: 8px;
+  }
+}

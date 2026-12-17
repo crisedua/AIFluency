@@ -7,6 +7,7 @@ const SUGERENCIAS = {
   discernir: ['¿Qué debería comprobar primero?', '¿Cómo resuelvo una afirmación incierta?'],
   diligencia: ['¿Qué debería declarar sobre el uso de IA?', '¿Qué significa hacerme cargo del resultado?'],
   guia: ['Explícame las cuatro D con un ejemplo', '¿En qué se diferencian los tres modos?'],
+  ruta: ['¿Por dónde me conviene empezar?', '¿Qué tareas de mi trabajo no debería delegar?'],
 }
 
 // Resume el caso en texto para que el asistente responda con ejemplos concretos.
@@ -36,7 +37,7 @@ function contextoDe(caso, vista) {
   ].join('\n')
 }
 
-export default function Asistente({ caso, vista, espacio }) {
+export default function Asistente({ caso, vista, espacio, perfil }) {
   const [abierto, setAbierto] = useState(false)
   const [mensajes, setMensajes] = useState([])
   const [texto, setTexto] = useState('')
@@ -69,7 +70,7 @@ export default function Asistente({ caso, vista, espacio }) {
       const respuesta = await fetch('/api/asistente', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-espacio': espacio },
-        body: JSON.stringify({ mensajes: historial, contexto: contextoDe(caso, vista) }),
+        body: JSON.stringify({ mensajes: historial, contexto: contextoDe(caso, vista), perfil }),
       })
       if (!respuesta.ok) {
         const cuerpo = await respuesta.json().catch(() => ({}))

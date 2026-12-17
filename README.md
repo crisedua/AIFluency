@@ -35,3 +35,4 @@ create table casos (
   primary key (espacio, id)
 );
 ```
+- «Mi ruta» (`src/Ruta.jsx`, `src/cv.js`, `api/perfil.js`): el navegador extrae el texto del CV (PDF, Word o texto), le quita correo, teléfono, RUT y enlaces, y lo envía a `api/perfil.js`, que devuelve un perfil y cinco pasos de práctica. El CV no se guarda; el perfil y la ruta quedan solo en el navegador. Cada análisis cuenta como tres preguntas del límite diario.

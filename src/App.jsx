@@ -14,6 +14,8 @@ import {
 } from './caso.js'
 import Asistente from './Asistente.jsx'
 import Guia from './Guia.jsx'
+import Ruta from './Ruta.jsx'
+import { perfilEnTexto } from './cv.js'
 import { useSincro } from './sincro.js'
 
 const CLAVE = 'cuatro-d:v1'
@@ -574,6 +576,8 @@ export default function App() {
   const evaluacion = evaluar(caso)
   const listos = PASOS.filter((p) => evaluacion.pasos[p.id]).length
   const enGuia = estado.vista === 'guia'
+  const enRuta = estado.vista === 'ruta'
+  const fueraDeCaso = enGuia || enRuta
   const indice = PASOS.findIndex((p) => p.id === estado.vista)
   const paso = PASOS[indice]
 
@@ -628,6 +632,42 @@ export default function App() {
     })
   }
 
+  // Guarda el perfil y la ruta que salieron del CV (o una corrección hecha a mano).
+  function guardarRuta({ perfil, ruta }, correccion = false) {
+    setEstado((e) => ({
+      ...e,
+      ruta: { perfil, pasos: correccion ? ruta : ruta.map((p) => ({ ...p, casoId: null })) },
+    }))
+    if (!correccion) window.scrollTo({ top: 0 })
+  }
+
+  // Crea un caso a partir de un paso de la ruta, con lo que ya se sabe.
+  function practicar(i) {
+    const p = estado.ruta.pasos[i]
+    const nuevo = casoVacio(p.caso.titulo)
+    nuevo.delegar = { ...nuevo.delegar, objetivo: p.caso.objetivo, modo: p.modo, persona: p.caso.persona, sistema: p.caso.sistema }
+    nuevo.describir = { ...nuevo.describir, producto: p.caso.producto }
+    nuevo.comprobar = p.caso.comprobar
+    setEstado((e) => ({
+      ...e,
+      casos: [...e.casos, nuevo],
+      activoId: nuevo.id,
+      vista: 'delegar',
+      ruta: { ...e.ruta, pasos: e.ruta.pasos.map((x, j) => (j === i ? { ...x, casoId: nuevo.id } : x)) },
+    }))
+    window.scrollTo({ top: 0 })
+  }
+
+  function abrirCaso(id) {
+    setEstado((e) => ({ ...e, activoId: id, vista: 'delegar' }))
+    window.scrollTo({ top: 0 })
+  }
+
+  function borrarRuta() {
+    if (!window.confirm('¿Borrar tu perfil y tu ruta? Los casos que ya creaste se conservan.')) return
+    setEstado((e) => ({ ...e, ruta: null }))
+  }
+
   async function copiarEnlace() {
     const enlace = `${window.location.origin}/#e=${estado.espacio}`
     try {
@@ -657,7 +697,7 @@ export default function App() {
                 setEstado((s) => ({
                   ...s,
                   activoId: e.target.value,
-                  vista: s.vista === 'guia' ? 'delegar' : s.vista,
+                  vista: s.vista === 'guia' || s.vista === 'ruta' ? 'delegar' : s.vista,
                 }))
               }}
             >
@@ -677,16 +717,22 @@ export default function App() {
             Nuevo caso
           </button>
         </div>
-        <button
-          type="button"
-          className={`enlace ${enGuia ? 'activo' : ''}`}
-          onClick={() => irA(enGuia ? 'delegar' : 'guia')}
-        >
-          {enGuia ? 'Volver al caso' : 'Guía'}
-        </button>
+        <div className="vistas">
+          {fueraDeCaso && (
+            <button type="button" className="enlace" onClick={() => irA('delegar')}>
+              Volver al caso
+            </button>
+          )}
+          <button type="button" className={`enlace ${enRuta ? 'activo' : ''}`} onClick={() => irA('ruta')}>
+            Mi ruta
+          </button>
+          <button type="button" className={`enlace ${enGuia ? 'activo' : ''}`} onClick={() => irA('guia')}>
+            Guía
+          </button>
+        </div>
       </header>
 
-      {!enGuia && (
+      {!fueraDeCaso && (
         <nav aria-label="Pasos del caso">
           <ol className="pasos">
             {PASOS.map((p, i) => (
@@ -720,6 +766,18 @@ export default function App() {
           <div className="hoja" key="guia">
             <Guia onVolver={() => irA('delegar')} />
           </div>
+        ) : enRuta ? (
+          <div className="hoja" key="ruta">
+            <Ruta
+              ruta={estado.ruta}
+              casos={estado.casos}
+              espacio={estado.espacio}
+              onGuardar={guardarRuta}
+              onPracticar={practicar}
+              onAbrir={abrirCaso}
+              onBorrar={borrarRuta}
+            />
+          </div>
         ) : (
           <div className="hoja" key={caso.id + paso.id}>
             <div className="titulo-caso">
@@ -736,6 +794,16 @@ export default function App() {
             </p>
             <h1>{paso.pregunta}</h1>
 
+            {paso.id === 'discernir' && caso.comprobar?.length > 0 && (
+              <aside className="comprobar">
+                <strong>De tu ruta: qué comprobar en este caso</strong>
+                <ul>
+                  {caso.comprobar.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              </aside>
+            )}
             {paso.id === 'delegar' && <Delegar {...propsPaso} />}
             {paso.id === 'describir' && <Describir {...propsPaso} />}
             {paso.id === 'discernir' && <Discernir {...propsPaso} />}
@@ -776,9 +844,10 @@ export default function App() {
               {enlaceCopiado ? 'enlace copiado' : 'copia tu enlace personal'}
             </button>
             . Quien tenga ese enlace puede verlos. Si usas el asistente, tu pregunta y el caso
-            abierto se envían a un modelo de IA. No pegues datos confidenciales.
+            abierto se envían a un modelo de IA; lo mismo el texto de tu CV si creas tu ruta, que no se
+            guarda. No pegues datos confidenciales.
           </p>
-          {!enGuia && (
+          {!fueraDeCaso && (
             <p>
               <button type="button" className="quitar" onClick={borrarCaso}>
                 Borrar este caso
@@ -787,7 +856,13 @@ export default function App() {
           )}
         </details>
       </footer>
-      <Asistente key={caso.id} caso={caso} vista={estado.vista} espacio={estado.espacio} />
+      <Asistente
+        key={caso.id}
+        caso={caso}
+        vista={estado.vista}
+        espacio={estado.espacio}
+        perfil={perfilEnTexto(estado.ruta)}
+      />
     </div>
   )
 }
