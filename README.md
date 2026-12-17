@@ -10,12 +10,13 @@ Basada en el *AI Fluency Framework* de Rick Dakan, Joseph Feller y Anthropic, pu
 - **Describir** arma un encargo copiable a partir de Producto, Proceso y Desempeño.
 - **Discernir** exige al menos tres afirmaciones revisadas y tres puntajes. Una afirmación que falla bloquea la firma.
 - **Diligencia** pide tres controles y muestra «No lo envíes» o «Puedes enviarlo con tu nombre».
-- La app no llama a ningún modelo de IA.
+- **Asistente:** un panel para hacer preguntas sobre el marco y el caso abierto. Orienta; no marca veredictos por la persona.
 
 ## Técnica
 
 - React 19 + Vite. Las reglas de firma están en `src/caso.js` (`evaluar`).
 - Los casos se guardan en `localStorage` y se sincronizan con Postgres (Neon) mediante `api/casos.js`, una función de Vercel.
+- El asistente vive en `api/asistente.js`: usa el SDK de Anthropic contra Vercel AI Gateway (se autentica con el token OIDC del proyecto), con un máximo de 30 preguntas por navegador y 600 en total al día (tabla `consultas`), además del presupuesto mensual del proyecto en AI Gateway.
 - No hay cuentas: cada navegador genera un identificador aleatorio («espacio»). El enlace personal (`/#e=<uuid>`) abre los mismos casos en otro dispositivo; quien lo tenga puede verlos.
 
 ```bash

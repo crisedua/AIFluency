@@ -12,6 +12,7 @@ import {
   evaluar,
   nuevaAfirmacion,
 } from './caso.js'
+import Asistente from './Asistente.jsx'
 import Guia from './Guia.jsx'
 import { useSincro } from './sincro.js'
 
@@ -412,14 +413,16 @@ function Discernir({ caso, cambiar, evaluacion, irA }) {
                   </button>
                 ))}
               </div>
-              <input
-                type="text"
-                className="afirmacion-nota"
-                value={a.nota}
-                aria-label={`Evidencia de la afirmación ${i + 1}`}
-                placeholder="¿Cómo lo comprobaste?"
-                onChange={(e) => editar(a.id, { nota: e.target.value })}
-              />
+              {(a.estado !== 'pendiente' || a.nota) && (
+                <input
+                  type="text"
+                  className="afirmacion-nota"
+                  value={a.nota}
+                  aria-label={`Evidencia de la afirmación ${i + 1}`}
+                  placeholder="¿Cómo lo comprobaste?"
+                  onChange={(e) => editar(a.id, { nota: e.target.value })}
+                />
+              )}
               <button
                 type="button"
                 className="quitar"
@@ -696,9 +699,12 @@ export default function App() {
                 >
                   <span className="paso-numero">{i + 1}</span>
                   <span className="paso-nombre">{p.nombre}</span>
-                  <span className={`paso-estado ${evaluacion.pasos[p.id] ? 'listo' : ''}`}>
-                    {evaluacion.pasos[p.id] ? 'Listo' : 'Pendiente'}
-                  </span>
+                  {evaluacion.pasos[p.id] && (
+                    <span className="paso-estado listo">
+                      <span aria-hidden="true">✓</span>
+                      <span className="solo-lector">Listo</span>
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
@@ -724,9 +730,6 @@ export default function App() {
                 placeholder="Título del caso"
                 onChange={(e) => cambiarCaso(() => ({ titulo: e.target.value }))}
               />
-              <button type="button" className="quitar" onClick={borrarCaso}>
-                Borrar caso
-              </button>
             </div>
             <p className="sobretitulo">
               Paso {indice + 1} de 4 · {paso.nombre}
@@ -759,19 +762,32 @@ export default function App() {
           Basado en el <em>AI Fluency Framework</em> de Rick Dakan, Joseph Feller y Anthropic (CC
           BY-NC-SA 4.0). Herramienta de práctica independiente; no es el curso oficial.
         </p>
-        <p>
-          <span className={`sincro ${sincro === 'local' ? 'error' : ''}`} role="status">
-            {SINCRO[sincro]}
-          </span>
-          {' · '}
-          Tus casos se guardan en este navegador y en la nube, sin cuenta.{' '}
-          <button type="button" className="quitar" onClick={copiarEnlace}>
-            {enlaceCopiado ? 'Enlace copiado' : 'Copiar enlace personal'}
-          </button>{' '}
-          para abrirlos en otro dispositivo. Quien tenga ese enlace puede verlos: no pegues datos
-          confidenciales.
-        </p>
+        <details>
+          <summary>
+            <span className={`sincro ${sincro === 'local' ? 'error' : ''}`} role="status">
+              {SINCRO[sincro]}
+            </span>
+            {' · '}Guardado y privacidad
+          </summary>
+          <p>
+            Tus casos se guardan en este navegador y en la nube, sin cuenta. Para abrirlos en otro
+            dispositivo,{' '}
+            <button type="button" className="quitar" onClick={copiarEnlace}>
+              {enlaceCopiado ? 'enlace copiado' : 'copia tu enlace personal'}
+            </button>
+            . Quien tenga ese enlace puede verlos. Si usas el asistente, tu pregunta y el caso
+            abierto se envían a un modelo de IA. No pegues datos confidenciales.
+          </p>
+          {!enGuia && (
+            <p>
+              <button type="button" className="quitar" onClick={borrarCaso}>
+                Borrar este caso
+              </button>
+            </p>
+          )}
+        </details>
       </footer>
+      <Asistente key={caso.id} caso={caso} vista={estado.vista} espacio={estado.espacio} />
     </div>
   )
 }

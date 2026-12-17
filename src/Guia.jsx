@@ -119,8 +119,8 @@ export default function Guia({ onVolver }) {
       <h2>Cómo usar esta herramienta</h2>
       <p>
         Trabaja un caso real a la vez. Avanza por los cuatro pasos de arriba, copia el encargo en el
-        sistema de IA que uses, pega aquí lo que te devuelva y revísalo. La herramienta no llama a
-        ningún modelo. Tus casos se guardan en este navegador y en la nube, sin cuenta, para que
+        sistema de IA que uses, pega aquí lo que te devuelva y revísalo. El botón «Preguntar»
+        abre un asistente de IA para resolver dudas; como todo lo que dice una IA, compruébalo. Tus casos se guardan en este navegador y en la nube, sin cuenta, para que
         puedas retomarlos; no pegues información confidencial.
       </p>
 
