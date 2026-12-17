@@ -91,11 +91,16 @@ export default function App() {
       const remoto = await leerPlan()
       if (!vigente || remoto === undefined) return
       setEstado((e) => {
-        const local = e.guardado ?? 0
-        if (remoto?.ruta && (!e.ruta || remoto.guardado > local)) {
-          return { ...e, ruta: remoto.ruta, guardado: remoto.guardado, vista: 'plan' }
+        // El plan de este navegador solo vale si es de esta cuenta o si aún no era de nadie.
+        const propio = e.dueno === u.id
+        const ajeno = Boolean(e.dueno) && !propio
+        const local = ajeno ? null : e.ruta
+        const fecha = e.guardado ?? 0
+        if (remoto?.ruta && (!local || !propio || remoto.guardado > fecha)) {
+          return { ...e, dueno: u.id, ruta: remoto.ruta, guardado: remoto.guardado, vista: 'plan' }
         }
-        return e.ruta ? { ...e, guardado: local || Date.now() } : e
+        if (!local) return { ...e, dueno: u.id, ruta: null, vista: 'plan' }
+        return { ...e, dueno: u.id, guardado: fecha || Date.now() }
       })
       sincronizado.current = true
     })
@@ -113,9 +118,12 @@ export default function App() {
   }, [usuario, estado.ruta, estado.guardado])
 
   async function cerrarSesion() {
-    await salir()
+    // Lo último queda en la cuenta y este navegador se limpia, por si lo usa otra persona.
+    if (sincronizado.current) await guardarPlan({ ruta: estado.ruta, guardado: estado.guardado })
     sincronizado.current = false
+    await salir()
     setUsuario(null)
+    setEstado((e) => ({ ...e, dueno: null, ruta: null, guardado: 0, vista: 'plan' }))
   }
 
   const irA = (nueva, extra = {}) => {
