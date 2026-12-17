@@ -1,22 +1,25 @@
-# Cuatro D
+# Con mi firma
 
-Herramienta de práctica en español para trabajar con IA con criterio: **Delegar, Describir, Discernir y Diligencia**. La persona decide, comprueba y firma.
+Herramienta de práctica en español para profesionales que trabajan con IA. Enseña **el ciclo del encargo**, un método de Eduardo Escalante en cinco etapas: **Alcance, Encargo, Control, Firma y Cierre**. La persona decide, comprueba y firma.
 
-Basada en el *AI Fluency Framework* de Rick Dakan, Joseph Feller y Anthropic, publicado bajo [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es). Es una herramienta independiente; no es el curso oficial ni está afiliada a sus autores. Los textos adaptados del marco se comparten bajo la misma licencia (uso no comercial, con atribución).
+El método y todos los textos son propios. Se apoyan en prácticas habituales de la gestión de proyectos (alcance, criterios de aceptación, control de calidad, acta de entrega, lecciones aprendidas).
 
 ## Cómo funciona
 
-- Un caso a la vez, con cuatro pasos y una Guía.
-- **Describir** arma un encargo copiable a partir de Producto, Proceso y Desempeño.
-- **Discernir** exige al menos tres afirmaciones revisadas y tres puntajes. Una afirmación que falla bloquea la firma.
-- **Diligencia** pide tres controles y muestra «No lo envíes» o «Puedes enviarlo con tu nombre».
-- **Asistente:** un panel para hacer preguntas sobre el marco y el caso abierto. Orienta; no marca veredictos por la persona.
+- Un caso a la vez, con cinco etapas y una Guía.
+- **Alcance** define el entregable, la herramienta, el tipo de encargo, el nivel de riesgo y quién hace qué.
+- **Encargo** arma un texto copiable con entregable, insumos y método, límites y criterios de aceptación.
+- **Control** compara cada dato con las fuentes de la persona y evalúa cada criterio. El riesgo fija el mínimo (3 datos; 5 con riesgo alto, sin nada pendiente).
+- **Firma** pide cuatro constancias y muestra «No lo envíes» o «Puedes enviarlo con tu nombre». Un dato incorrecto o un criterio incumplido bloquean la firma.
+- **Cierre** guarda la lección aprendida, una plantilla del encargo y una ficha para el portafolio.
+- **Mi ruta** analiza un CV y propone cinco casos de práctica del trabajo de la persona.
+- **Asistente:** un panel para hacer preguntas sobre el método y el caso abierto. Orienta; no marca resultados por la persona.
 
 ## Técnica
 
 - React 19 + Vite. Las reglas de firma están en `src/caso.js` (`evaluar`).
 - Los casos se guardan en `localStorage` y se sincronizan con Postgres (Neon) mediante `api/casos.js`, una función de Vercel.
-- El asistente vive en `api/asistente.js`: usa el SDK de Anthropic contra Vercel AI Gateway (se autentica con el token OIDC del proyecto). Prueba Claude Opus, Sonnet y Haiku en ese orden y, si la cuenta no tiene crédito en AI Gateway, responde con un modelo gratuito. Tiene un máximo de 30 preguntas por navegador y 600 en total al día (tabla `consultas`), además del presupuesto mensual del proyecto en AI Gateway.
+- El asistente (`api/asistente.js`) y el análisis de CV (`api/perfil.js`) comparten `api/_ia.js`. Usan OpenAI si existe `OPENAI_API_KEY` (el modelo se puede fijar con `OPENAI_MODEL`); si falla o no hay llave, usan Vercel AI Gateway. Hay un máximo de 30 consultas por navegador y 600 en total al día (tabla `consultas`).
 - No hay cuentas: cada navegador genera un identificador aleatorio («espacio»). El enlace personal (`/#e=<uuid>`) abre los mismos casos en otro dispositivo; quien lo tenga puede verlos.
 
 ```bash

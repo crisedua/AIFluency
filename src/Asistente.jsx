@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { ESTADOS, MODOS } from './caso.js'
+import { CONSTANCIAS, ESTADOS, RIESGOS, TIPOS } from './caso.js'
 
 const SUGERENCIAS = {
-  delegar: ['¿Conviene delegar esta tarea?', '¿Qué modo de trabajo calza con mi caso?'],
-  describir: ['¿Qué le falta a mi encargo?', '¿Cómo le digo cuándo detenerse o preguntar?'],
-  discernir: ['¿Qué debería comprobar primero?', '¿Cómo resuelvo una afirmación incierta?'],
-  diligencia: ['¿Qué debería declarar sobre el uso de IA?', '¿Qué significa hacerme cargo del resultado?'],
-  guia: ['Explícame las cuatro D con un ejemplo', '¿En qué se diferencian los tres modos?'],
-  ruta: ['¿Por dónde me conviene empezar?', '¿Qué tareas de mi trabajo no debería delegar?'],
+  alcance: ['¿Conviene encargar esta tarea a una IA?', '¿Qué nivel de riesgo tiene mi caso?'],
+  encargo: ['¿Qué le falta a mi encargo?', '¿Cómo escribo un buen criterio de aceptación?'],
+  control: ['¿Qué debería comprobar primero?', '¿Qué hago con un dato sin confirmar?'],
+  firma: ['¿Qué debería declarar sobre el uso de IA?', '¿Qué significa responder por el resultado?'],
+  cierre: ['¿Qué lección me deja este caso?', '¿Cómo convierto este encargo en plantilla?'],
+  guia: ['Explícame el ciclo del encargo con un ejemplo', '¿En qué se diferencian los tres tipos de encargo?'],
+  ruta: ['¿Por dónde me conviene empezar?', '¿Qué tareas de mi trabajo no debería encargar?'],
 }
 
 // Resume el caso en texto para que el asistente responda con ejemplos concretos.
@@ -18,22 +19,29 @@ function contextoDe(caso, vista) {
     .filter((a) => a.texto.trim())
     .map((a) => `- "${a.texto}" → ${nombre(ESTADOS, a.estado) === 'sin definir' ? 'sin revisar' : nombre(ESTADOS, a.estado)}${a.nota ? ` (${a.nota})` : ''}`)
     .join('\n')
+  const criterios = b.criterios
+    .filter((c) => c.texto.trim())
+    .map((c) => `- ${c.texto} → ${c.cumple === true ? 'cumple' : c.cumple === false ? 'no cumple' : 'sin evaluar'}`)
+    .join('\n')
   return [
     `Título: ${caso.titulo}`,
-    `Paso en pantalla: ${vista}`,
-    `Meta: ${g.objetivo}`,
-    `Sistema de IA: ${g.plataforma}`,
-    `Modo: ${nombre(MODOS, g.modo)}`,
-    `Se queda con la persona: ${g.persona}`,
-    `Compartido: ${g.compartido}`,
-    `Lo toma el sistema: ${g.sistema}`,
-    `Encargo · producto: ${b.producto}`,
-    `Encargo · proceso: ${b.proceso}`,
-    `Encargo · desempeño: ${b.desempeno}`,
+    `Etapa en pantalla: ${vista}`,
+    `Entregable que necesita: ${g.objetivo}`,
+    `Herramienta de IA: ${g.plataforma}`,
+    `Tipo de encargo: ${nombre(TIPOS, g.modo)}`,
+    `Riesgo: ${nombre(RIESGOS, g.riesgo)}`,
+    `Parte de la persona: ${g.persona}`,
+    `A medias: ${g.compartido}`,
+    `Parte de la herramienta: ${g.sistema}`,
+    `Encargo · entregable: ${b.producto}`,
+    `Encargo · insumos y método: ${b.proceso}`,
+    `Encargo · límites: ${b.desempeno}`,
+    `Criterios de aceptación:\n${criterios || '(ninguno)'}`,
     `Lo que devolvió la IA:\n${d.borrador}`,
-    `Material de referencia de la persona:\n${d.referencia}`,
-    `Afirmaciones:\n${afirmaciones || '(ninguna)'}`,
-    `Controles confirmados: ${['creacion', 'transparencia', 'despliegue'].filter((c) => l[c]).join(', ') || 'ninguno'}`,
+    `Fuentes de la persona:\n${d.referencia}`,
+    `Datos a comprobar:\n${afirmaciones || '(ninguno)'}`,
+    `Constancias dejadas: ${CONSTANCIAS.filter((c) => l[c.id]).map((c) => c.nombre).join(', ') || 'ninguna'}`,
+    `Lección aprendida: ${caso.cierre.leccion}`,
   ].join('\n')
 }
 
@@ -112,7 +120,7 @@ export default function Asistente({ caso, vista, espacio, perfil }) {
         <header>
           <div>
             <h2>Asistente</h2>
-            <p>Pregunta sobre las cuatro D o sobre este caso.</p>
+            <p>Pregunta sobre el método o sobre este caso.</p>
           </div>
           <button type="button" className="quitar" onClick={() => setAbierto(false)}>
             Cerrar

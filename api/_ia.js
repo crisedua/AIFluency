@@ -1,12 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk'
+import OpenAI from 'openai'
 import { neon } from '@neondatabase/serverless'
 
-// Lo que comparten el asistente y el análisis de CV: modelos, acceso y límite de uso.
+// Lo que comparten el asistente y el análisis de CV: proveedores de IA y límite de uso.
 // (El guion bajo evita que Vercel publique este archivo como función.)
 
-// Se prueban en orden: si la cuenta no tiene acceso a uno (403), se pasa al siguiente.
-// Sin crédito en AI Gateway, la cuenta solo puede usar el último, que es gratuito.
-export const MODELOS = [
+// Respaldo por Vercel AI Gateway. Se prueban en orden: si la cuenta no tiene acceso a uno
+// (403), se pasa al siguiente. Sin crédito, la cuenta solo puede usar el último, que es gratuito.
+const MODELOS = [
   'anthropic/claude-opus-5.5',
   'anthropic/claude-sonnet-5.5',
   'anthropic/claude-haiku-5.5',
@@ -18,12 +19,11 @@ const MAX_GLOBAL = 600 // consultas por día en total
 
 export const recortar = (texto, max) => (typeof texto === 'string' ? texto.slice(0, max) : '')
 
-// Llama a Claude con el SDK de Anthropic a través de Vercel AI Gateway
-// (se autentica con el token OIDC del proyecto; no hay llave que guardar).
-export function clienteDe(req) {
+// Cliente de Vercel AI Gateway (se autentica con el token OIDC del proyecto).
+function clienteDe(req) {
   const apiKey =
     process.env.AI_GATEWAY_API_KEY || req.headers['x-vercel-oidc-token'] || process.env.VERCEL_OIDC_TOKEN
-  if (!apiKey || !process.env.DATABASE_URL) return null
+  if (!apiKey) return null
   return new Anthropic({ apiKey, baseURL: 'https://ai-gateway.vercel.sh' })
 }
 
@@ -51,15 +51,75 @@ export async function limiteDe(espacio, peso = 1) {
   }
 }
 
-// Ejecuta `llamar(modelo, opciones)` con el primer modelo al que la cuenta tenga acceso.
-// `puedeSeguir` permite cortar los reintentos (p. ej. si ya se empezó a responder).
-export async function conModelo(llamar, puedeSeguir = () => true) {
+// Modelos de OpenAI, en orden de preferencia. Se usan si hay OPENAI_API_KEY.
+const MODELOS_OPENAI = (process.env.OPENAI_MODEL ? [process.env.OPENAI_MODEL] : []).concat([
+  'gpt-5.6-terra',
+  'gpt-5.4-mini',
+  'gpt-5-mini',
+])
+
+export function hayProveedor(req) {
+  return Boolean(process.env.DATABASE_URL) && Boolean(process.env.OPENAI_API_KEY || clienteDe(req))
+}
+
+async function conOpenAI({ sistema, mensajes, max, json, onTexto, puedeSeguir }) {
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  for (const [i, model] of MODELOS_OPENAI.entries()) {
+    try {
+      const stream = await client.chat.completions.create({
+        model,
+        stream: true,
+        max_completion_tokens: max,
+        reasoning_effort: 'low',
+        ...(json ? { response_format: { type: 'json_object' } } : {}),
+        messages: [{ role: 'system', content: sistema.join('\n\n') }, ...mensajes],
+      })
+      let texto = ''
+      let corte = 'fin'
+      for await (const parte of stream) {
+        const opcion = parte.choices?.[0]
+        const trozo = opcion?.delta?.content
+        if (trozo) {
+          texto += trozo
+          onTexto?.(trozo)
+        }
+        if (opcion?.finish_reason === 'length') corte = 'largo'
+        if (opcion?.finish_reason === 'content_filter') corte = 'rechazo'
+      }
+      console.log(`Respondió ${model}.`)
+      return { texto, corte }
+    } catch (error) {
+      // Modelo no disponible para esta cuenta o parámetro no admitido: se prueba el siguiente.
+      const otroModelo = [400, 403, 404].includes(error?.status) && puedeSeguir()
+      if (!otroModelo || i === MODELOS_OPENAI.length - 1) throw error
+      console.warn(`OpenAI no aceptó ${model} (${error.status}); se prueba el siguiente.`)
+    }
+  }
+}
+
+async function conGateway(req, { sistema, mensajes, max, onTexto, puedeSeguir }) {
+  const client = clienteDe(req)
+  if (!client) throw new Error('Sin proveedor de IA configurado.')
   for (const [i, model] of MODELOS.entries()) {
     try {
-      const opciones = model.startsWith('anthropic/') ? { output_config: { effort: 'low' } } : {}
-      const resultado = await llamar(model, opciones)
+      const propio = model.startsWith('anthropic/')
+      const stream = client.messages.stream({
+        model,
+        // Los modelos que razonan gastan parte del límite antes de escribir.
+        max_tokens: propio ? max : max * 3,
+        ...(propio ? { output_config: { effort: 'low' } } : {}),
+        system: sistema.map((text) => ({ type: 'text', text })),
+        messages: mensajes,
+      })
+      if (onTexto) stream.on('text', onTexto)
+      const final = await stream.finalMessage()
       console.log(`Respondió ${model}.`)
-      return resultado
+      const texto = final.content
+        .filter((b) => b.type === 'text')
+        .map((b) => b.text)
+        .join('')
+      const corte = final.stop_reason === 'refusal' ? 'rechazo' : final.stop_reason === 'max_tokens' ? 'largo' : 'fin'
+      return { texto, corte }
     } catch (error) {
       const sinAcceso = error instanceof Anthropic.PermissionDeniedError && puedeSeguir()
       if (!sinAcceso || i === MODELOS.length - 1) throw error
@@ -68,15 +128,26 @@ export async function conModelo(llamar, puedeSeguir = () => true) {
   }
 }
 
+// Pide una respuesta al primer proveedor disponible: OpenAI si hay llave, y si falla
+// antes de empezar a responder, los modelos de Vercel AI Gateway.
+// Devuelve { texto, corte } con corte = 'fin' | 'largo' | 'rechazo'.
+export async function generar(req, opciones) {
+  const pedido = { puedeSeguir: () => true, ...opciones }
+  if (process.env.OPENAI_API_KEY) {
+    try {
+      return await conOpenAI(pedido)
+    } catch (error) {
+      if (!pedido.puedeSeguir() || !clienteDe(req)) throw error
+      console.error('OpenAI falló; se usa AI Gateway.', error?.status, error?.message)
+    }
+  }
+  return conGateway(req, pedido)
+}
+
 export function errorDe(error) {
-  if (error instanceof Anthropic.RateLimitError) {
-    return { status: 429, error: 'El asistente está ocupado. Intenta en un minuto.' }
-  }
-  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-    return { status: 503, error: 'El asistente no tiene acceso al modelo.' }
-  }
-  if (error instanceof Anthropic.APIError) {
-    return { status: 502, error: 'El modelo no respondió. Vuelve a intentarlo.' }
-  }
+  const status = error?.status
+  if (status === 429) return { status: 429, error: 'El asistente está ocupado. Intenta en un minuto.' }
+  if (status === 401 || status === 403) return { status: 503, error: 'El asistente no tiene acceso al modelo.' }
+  if (status) return { status: 502, error: 'El modelo no respondió. Vuelve a intentarlo.' }
   return { status: 500, error: 'No se pudo responder.' }
 }

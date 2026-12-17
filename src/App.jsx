@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  CONTROLES,
-  DIMENSIONES,
+  CONSTANCIAS,
   ESTADOS,
-  MIN_AFIRMACIONES,
-  MODOS,
+  ETAPAS,
+  PRODUCTO,
+  RIESGOS,
+  TIPOS,
   briefDe,
   casoEjemplo,
   casoEjemploAgencia,
   casoVacio,
   evaluar,
+  fichaDe,
+  normalizar,
   nuevaAfirmacion,
+  nuevoCriterio,
 } from './caso.js'
 import Asistente from './Asistente.jsx'
 import Guia from './Guia.jsx'
@@ -19,15 +23,12 @@ import { perfilEnTexto } from './cv.js'
 import { useSincro } from './sincro.js'
 
 const CLAVE = 'cuatro-d:v1'
-const EJEMPLO_AGENCIA = 'ejemplo:agencia'
+const EJEMPLO_AGENCIA = 'ejemplo:rutina'
+const PLANTILLA = 'plantilla:'
 const CASO_EN_ESPERA = casoVacio('Cargando…')
 
-const PASOS = [
-  { id: 'delegar', nombre: 'Delegar', pregunta: '¿Conviene usar IA aquí, y para qué parte?' },
-  { id: 'describir', nombre: 'Describir', pregunta: '¿Qué necesita saber el sistema para ser útil?' },
-  { id: 'discernir', nombre: 'Discernir', pregunta: '¿Lo que volvió resiste una revisión?' },
-  { id: 'diligencia', nombre: 'Diligencia', pregunta: '¿Respondes por esto con tu nombre?' },
-]
+const PASOS = ETAPAS
+const VISTA_ANTERIOR = { delegar: 'alcance', describir: 'encargo', discernir: 'control', diligencia: 'firma' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -44,15 +45,22 @@ function cargar() {
     // Datos ilegibles: se parte de cero con el ejemplo.
   }
   if (guardado?.casos?.length && (!ajeno || ajeno === guardado.espacio)) {
-    return { subidos: [], ...guardado, espacio: guardado.espacio ?? crypto.randomUUID() }
+    return {
+      subidos: [],
+      plantillas: [],
+      ...guardado,
+      vista: VISTA_ANTERIOR[guardado.vista] ?? guardado.vista,
+      espacio: guardado.espacio ?? crypto.randomUUID(),
+    }
   }
   const ejemplo = casoEjemplo()
   return {
     casos: ajeno ? [] : [ejemplo, casoEjemploAgencia()],
     activoId: ejemplo.id,
-    vista: 'discernir',
+    vista: 'control',
     espacio: ajeno ?? crypto.randomUUID(),
     subidos: [],
+    plantillas: [],
   }
 }
 
@@ -78,15 +86,15 @@ function Campo({ etiqueta, ayuda, valor, onCambio, filas = 3, ejemplo }) {
   )
 }
 
-function Delegar({ caso, cambiar }) {
+function Alcance({ caso, cambiar }) {
   const d = caso.delegar
   const set = (campo) => (valor) => cambiar('delegar', { [campo]: valor })
   return (
     <>
       <section className="bloque">
-        <h2>Conciencia del problema</h2>
+        <h2>Entregable</h2>
         <Campo
-          etiqueta="¿Cuál es la meta?"
+          etiqueta="¿Qué necesitas tener listo, y para quién?"
           ayuda="El resultado que importa, no la tarea. ¿Qué tiene que ser cierto cuando termines?"
           valor={d.objetivo}
           onCambio={set('objetivo')}
@@ -95,9 +103,9 @@ function Delegar({ caso, cambiar }) {
       </section>
 
       <section className="bloque">
-        <h2>Conciencia de la plataforma</h2>
+        <h2>Herramienta</h2>
         <Campo
-          etiqueta="¿Qué puede hacer este sistema, y qué no?"
+          etiqueta="¿Con qué herramienta de IA, y qué sabes de ella?"
           ayuda="Qué información ve, en qué suele equivocarse, qué no deberías confiarle."
           valor={d.plataforma}
           onCambio={set('plataforma')}
@@ -106,16 +114,11 @@ function Delegar({ caso, cambiar }) {
       </section>
 
       <section className="bloque">
-        <h2>Modo de trabajo</h2>
-        <div className="modos" role="radiogroup" aria-label="Modo de trabajo">
-          {MODOS.map((m) => (
+        <h2>Tipo de encargo</h2>
+        <div className="modos" role="radiogroup" aria-label="Tipo de encargo">
+          {TIPOS.map((m) => (
             <label key={m.id} className={`modo ${d.modo === m.id ? 'activo' : ''}`}>
-              <input
-                type="radio"
-                name="modo"
-                checked={d.modo === m.id}
-                onChange={() => set('modo')(m.id)}
-              />
+              <input type="radio" name="tipo" checked={d.modo === m.id} onChange={() => set('modo')(m.id)} />
               <strong>{m.nombre}</strong>
               <span>{m.resumen}</span>
               <small>{m.detalle}</small>
@@ -125,23 +128,38 @@ function Delegar({ caso, cambiar }) {
       </section>
 
       <section className="bloque">
-        <h2>Reparto de tareas</h2>
+        <h2>Riesgo si sale mal</h2>
+        <p className="campo-ayuda">El riesgo fija cuánto tendrás que comprobar antes de firmar.</p>
+        <div className="modos" role="radiogroup" aria-label="Nivel de riesgo">
+          {RIESGOS.map((r) => (
+            <label key={r.id} className={`modo ${d.riesgo === r.id ? 'activo' : ''}`}>
+              <input type="radio" name="riesgo" checked={d.riesgo === r.id} onChange={() => set('riesgo')(r.id)} />
+              <strong>{r.nombre}</strong>
+              <span>{r.detalle}</span>
+              <small>Mínimo {r.minimo} datos comprobados.</small>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="bloque">
+        <h2>Quién hace qué</h2>
         <div className="tres-columnas">
           <Campo
-            etiqueta="Se queda contigo"
-            ayuda="Decisiones, verificación, firma."
+            etiqueta="Tu parte"
+            ayuda="Decidir, comprobar, firmar."
             valor={d.persona}
             onCambio={set('persona')}
           />
           <Campo
-            etiqueta="Lo hacen juntos"
+            etiqueta="A medias"
             ayuda="Lo que mejora con ida y vuelta."
             valor={d.compartido}
             onCambio={set('compartido')}
           />
           <Campo
-            etiqueta="Lo toma el sistema"
-            ayuda="Lo que puedes revisar después."
+            etiqueta="La herramienta"
+            ayuda="Lo que puedes controlar después."
             valor={d.sistema}
             onCambio={set('sistema')}
           />
@@ -151,9 +169,10 @@ function Delegar({ caso, cambiar }) {
   )
 }
 
-function Describir({ caso, cambiar }) {
+function Encargo({ caso, cambiar }) {
   const d = caso.describir
   const set = (campo) => (valor) => cambiar('describir', { [campo]: valor })
+  const setCriterios = (criterios) => cambiar('describir', { criterios })
   const brief = briefDe(caso)
   const [copiado, setCopiado] = useState(false)
   const areaRef = useRef(null)
@@ -174,26 +193,60 @@ function Describir({ caso, cambiar }) {
       <div>
         <section className="bloque">
           <Campo
-            etiqueta="Producto"
-            ayuda="Qué debe salir, para quién y en qué formato."
+            etiqueta="Entregable"
+            ayuda="Qué debe salir, para quién, en qué formato y con qué extensión."
             valor={d.producto}
             onCambio={set('producto')}
             filas={4}
           />
           <Campo
-            etiqueta="Proceso"
-            ayuda="Cómo debe abordar el trabajo: pasos, fuentes, orden."
+            etiqueta="Insumos y método"
+            ayuda="Qué material puede usar y en qué orden trabajar."
             valor={d.proceso}
             onCambio={set('proceso')}
             filas={4}
           />
           <Campo
-            etiqueta="Desempeño"
-            ayuda="Cómo debe comportarse: tono, límites, cuándo detenerse o preguntar."
+            etiqueta="Límites"
+            ayuda="Qué no debe hacer, qué tono usar y cuándo detenerse a preguntar."
             valor={d.desempeno}
             onCambio={set('desempeno')}
             filas={4}
           />
+        </section>
+
+        <section className="bloque">
+          <h2>Criterios de aceptación</h2>
+          <p className="campo-ayuda">
+            Escríbelos antes de pedir. Son las condiciones que podrás comprobar con un sí o un no
+            cuando vuelva el resultado.
+          </p>
+          <ul className="criterios">
+            {d.criterios.map((c, i) => (
+              <li key={c.id}>
+                <input
+                  type="text"
+                  value={c.texto}
+                  aria-label={`Criterio ${i + 1}`}
+                  placeholder="Por ejemplo: cada cifra aparece en mis notas."
+                  onChange={(e) =>
+                    setCriterios(d.criterios.map((x) => (x.id === c.id ? { ...x, texto: e.target.value } : x)))
+                  }
+                />
+                <button
+                  type="button"
+                  className="quitar"
+                  aria-label={`Quitar criterio ${i + 1}`}
+                  onClick={() => setCriterios(d.criterios.filter((x) => x.id !== c.id))}
+                >
+                  Quitar
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="boton secundario" onClick={() => setCriterios([...d.criterios, nuevoCriterio()])}>
+            Agregar criterio
+          </button>
         </section>
       </div>
 
@@ -205,13 +258,13 @@ function Describir({ caso, cambiar }) {
           </button>
         </div>
         {brief ? (
-          <textarea ref={areaRef} readOnly value={brief} rows={16} aria-label="Encargo armado" />
+          <textarea ref={areaRef} readOnly value={brief} rows={18} aria-label="Encargo armado" />
         ) : (
-          <p className="vacio">Completa los tres campos y el encargo se arma aquí.</p>
+          <p className="vacio">Completa los campos y el encargo se arma aquí.</p>
         )}
         <p className="nota">
-          Cópialo en el sistema de IA que uses. Luego pega lo que te devuelva en el paso Discernir.
-          {caso.discernir.vueltas > 1 && ` Vas en la vuelta ${caso.discernir.vueltas} del ciclo.`}
+          Cópialo en la herramienta de IA que uses. Luego pega lo que te devuelva en la etapa Control.
+          {caso.discernir.vueltas > 1 && ` Vas en la vuelta ${caso.discernir.vueltas} de este encargo.`}
         </p>
       </aside>
     </div>
@@ -308,7 +361,7 @@ function Borrador({ caso, cambiar, onMarcar, onIrAfirmacion }) {
                 className={t.afirmacion.estado}
                 role="button"
                 tabIndex={0}
-                title="Ir a esta afirmación"
+                title="Ir a este dato"
                 onClick={() => onIrAfirmacion(t.afirmacion.id)}
                 onKeyDown={(e) => e.key === 'Enter' && onIrAfirmacion(t.afirmacion.id)}
               >
@@ -326,7 +379,7 @@ function Borrador({ caso, cambiar, onMarcar, onIrAfirmacion }) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={marcar}
             >
-              Marcar como afirmación
+              Marcar como dato a comprobar
             </button>
           )}
         </div>
@@ -334,14 +387,14 @@ function Borrador({ caso, cambiar, onMarcar, onIrAfirmacion }) {
         <p className="vacio">Aún no hay borrador. Pásate a «Editar» y pega lo que devolvió la IA.</p>
       )}
       <p className="nota">
-        Selecciona una frase para convertirla en afirmación. Las marcadas toman el color de su
+        Selecciona una frase para convertirla en un dato a comprobar. Las marcadas toman el color de su
         veredicto.
       </p>
     </section>
   )
 }
 
-function Discernir({ caso, cambiar, evaluacion, irA }) {
+function Control({ caso, cambiar, evaluacion, irA }) {
   const d = caso.discernir
   const setAfirmaciones = (afirmaciones) => cambiar('discernir', { afirmaciones })
   const editar = (id, cambios) =>
@@ -362,7 +415,7 @@ function Discernir({ caso, cambiar, evaluacion, irA }) {
 
   function refinar() {
     cambiar('discernir', { vueltas: d.vueltas + 1 })
-    irA('describir')
+    irA('encargo')
   }
 
   return (
@@ -382,13 +435,14 @@ function Discernir({ caso, cambiar, evaluacion, irA }) {
 
       <section className="bloque">
         <div className="fila-titulo">
-          <h2>Afirmaciones</h2>
+          <h2>Datos a comprobar</h2>
           <p className="contador">
-            {evaluacion.revisadas} de {MIN_AFIRMACIONES} revisadas como mínimo
+            {evaluacion.revisadas} de {evaluacion.minimo} comprobados como mínimo
           </p>
         </div>
         <p className="campo-ayuda">
-          Saca del borrador cada dato que alguien podría tomar por cierto. Compruébalo y márcalo.
+          Saca del borrador cada cifra, fecha, nombre o hecho que alguien podría tomar por cierto.
+          Compruébalo contra tus fuentes y márcalo.
         </p>
         <ul className="afirmaciones">
           {d.afirmaciones.map((a, i) => (
@@ -397,11 +451,11 @@ function Discernir({ caso, cambiar, evaluacion, irA }) {
                 type="text"
                 className="afirmacion-texto"
                 value={a.texto}
-                aria-label={`Afirmación ${i + 1}`}
-                placeholder="Escribe una afirmación del borrador"
+                aria-label={`Dato ${i + 1}`}
+                placeholder="Escribe un dato del borrador"
                 onChange={(e) => editar(a.id, { texto: e.target.value })}
               />
-              <div className="estados" role="radiogroup" aria-label={`Veredicto de la afirmación ${i + 1}`}>
+              <div className="estados" role="radiogroup" aria-label={`Resultado del dato ${i + 1}`}>
                 {ESTADOS.map((e) => (
                   <button
                     key={e.id}
@@ -420,7 +474,7 @@ function Discernir({ caso, cambiar, evaluacion, irA }) {
                   type="text"
                   className="afirmacion-nota"
                   value={a.nota}
-                  aria-label={`Evidencia de la afirmación ${i + 1}`}
+                  aria-label={`Evidencia del dato ${i + 1}`}
                   placeholder="¿Cómo lo comprobaste?"
                   onChange={(e) => editar(a.id, { nota: e.target.value })}
                 />
@@ -428,7 +482,7 @@ function Discernir({ caso, cambiar, evaluacion, irA }) {
               <button
                 type="button"
                 className="quitar"
-                aria-label={`Quitar afirmación ${i + 1}`}
+                aria-label={`Quitar dato ${i + 1}`}
                 onClick={() => setAfirmaciones(d.afirmaciones.filter((x) => x.id !== a.id))}
               >
                 Quitar
@@ -441,87 +495,93 @@ function Discernir({ caso, cambiar, evaluacion, irA }) {
           className="boton secundario"
           onClick={() => setAfirmaciones([...d.afirmaciones, nuevaAfirmacion()])}
         >
-          Agregar afirmación
+          Agregar dato
         </button>
       </section>
 
       <section className="bloque">
-        <h2>Puntajes</h2>
-        <div className="puntajes">
-          {DIMENSIONES.map((dim) => (
-            <fieldset key={dim.id} className="puntaje">
-              <legend>{dim.nombre}</legend>
-              <p>{dim.pregunta}</p>
-              <div className="escala">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-pressed={d.puntajes[dim.id] === n}
-                    aria-label={`${dim.nombre}: ${n} de 5`}
-                    className={d.puntajes[dim.id] === n ? 'activo' : ''}
-                    onClick={() =>
-                      cambiar('discernir', { puntajes: { ...d.puntajes, [dim.id]: n } })
-                    }
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-              <small>1 = no sirve · 5 = listo para usar</small>
-            </fieldset>
-          ))}
-        </div>
-      </section>
-
-      <section className={`veredicto ${evaluacion.pasos.discernir ? 'bien' : ''}`}>
-        {evaluacion.fallidas > 0 ? (
-          <p>
-            <strong>Una afirmación que falla bloquea la firma.</strong> Corrige el borrador y vuelve
-            a marcarla, o refina el encargo y pide de nuevo.
-          </p>
-        ) : evaluacion.pasos.discernir ? (
-          <p>
-            <strong>Revisión completa.</strong>{' '}
-            {evaluacion.inciertas > 0
-              ? evaluacion.inciertas === 1
-                ? 'Queda 1 afirmación incierta: decide si la resuelves o la declaras antes de firmar.'
-                : `Quedan ${evaluacion.inciertas} afirmaciones inciertas: decide si las resuelves o las declaras antes de firmar.`
-              : 'Puedes pasar a Diligencia.'}
+        <h2>Criterios de aceptación</h2>
+        {evaluacion.criterios.length === 0 ? (
+          <p className="campo-ayuda">
+            No escribiste criterios.{' '}
+            <button type="button" className="quitar" onClick={() => irA('encargo')}>
+              Agrégalos en el Encargo
+            </button>{' '}
+            para poder aceptar el resultado.
           </p>
         ) : (
+          <ul className="afirmaciones">
+            {evaluacion.criterios.map((c, i) => (
+              <li key={c.id} className={`afirmacion criterio ${c.cumple === true ? 'sostiene' : c.cumple === false ? 'falla' : ''}`}>
+                <span className="afirmacion-texto">{c.texto}</span>
+                <div className="estados" role="radiogroup" aria-label={`Criterio ${i + 1}`}>
+                  {[
+                    [true, 'Cumple', 'sostiene'],
+                    [false, 'No cumple', 'falla'],
+                  ].map(([valor, nombre, clase]) => (
+                    <button
+                      key={nombre}
+                      type="button"
+                      role="radio"
+                      aria-checked={c.cumple === valor}
+                      className={`estado ${clase} ${c.cumple === valor ? 'activo' : ''}`}
+                      onClick={() =>
+                        cambiar('describir', {
+                          criterios: caso.describir.criterios.map((x) =>
+                            x.id === c.id ? { ...x, cumple: x.cumple === valor ? null : valor } : x,
+                          ),
+                        })
+                      }
+                    >
+                      {nombre}
+                    </button>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={`veredicto ${evaluacion.pasos.control ? 'bien' : ''}`}>
+        {evaluacion.pasos.control ? (
           <p>
-            Para avanzar necesitas al menos {MIN_AFIRMACIONES} afirmaciones revisadas y los tres
-            puntajes.
+            <strong>Control completo.</strong>{' '}
+            {evaluacion.inciertas > 0
+              ? evaluacion.inciertas === 1
+                ? 'Queda 1 dato sin confirmar: decide si lo resuelves o lo declaras antes de firmar.'
+                : `Quedan ${evaluacion.inciertas} datos sin confirmar: decide si los resuelves o los declaras antes de firmar.`
+              : 'Puedes pasar a la Firma.'}
           </p>
+        ) : (
+          <ul>
+            {evaluacion.control.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
         )}
         <button type="button" className="boton secundario" onClick={refinar}>
-          Refinar el encargo (vuelta {d.vueltas + 1})
+          Ajustar el encargo (vuelta {d.vueltas + 1})
         </button>
       </section>
     </>
   )
 }
 
-function Diligencia({ caso, cambiar, evaluacion }) {
+function Firma({ caso, cambiar, evaluacion }) {
   const d = caso.diligencia
   return (
     <>
-      <section
-        className={`banner ${evaluacion.listo ? 'bien' : 'mal'}`}
-        role="status"
-        aria-live="polite"
-      >
+      <section className={`banner ${evaluacion.listo ? 'bien' : 'mal'}`} role="status" aria-live="polite">
         <span className="sello" aria-hidden="true">
           {evaluacion.listo ? 'Revisado' : 'En revisión'}
         </span>
         <h2>{evaluacion.listo ? 'Puedes enviarlo con tu nombre.' : 'No lo envíes.'}</h2>
         {evaluacion.listo ? (
           <p>
-            Revisaste {evaluacion.revisadas} afirmaciones, ninguna falla, y confirmaste los tres
-            controles.
-            {evaluacion.inciertas > 0 &&
-              ` Inciertas: ${evaluacion.inciertas}. Asegúrate de haberlas declarado.`}{' '}
+            Comprobaste {evaluacion.revisadas} datos, ninguno es incorrecto, se cumplen los{' '}
+            {evaluacion.criterios.length} criterios de aceptación y dejaste las cuatro constancias.
+            {evaluacion.inciertas > 0 && ` Sin confirmar: ${evaluacion.inciertas}. Asegúrate de haberlo declarado.`}{' '}
             La decisión de enviar sigue siendo tuya.
           </p>
         ) : (
@@ -534,9 +594,9 @@ function Diligencia({ caso, cambiar, evaluacion }) {
       </section>
 
       <section className="bloque">
-        <h2>Tres controles</h2>
+        <h2>Acta de firma</h2>
         <ul className="controles">
-          {CONTROLES.map((c) => (
+          {CONSTANCIAS.map((c) => (
             <li key={c.id}>
               <label className="interruptor">
                 <input
@@ -567,18 +627,87 @@ function Diligencia({ caso, cambiar, evaluacion }) {
   )
 }
 
+function Cierre({ caso, cambiarCaso, plantillas, onGuardarPlantilla, onQuitarPlantilla }) {
+  const [copiada, setCopiada] = useState(false)
+  const ficha = fichaDe(caso)
+  const guardada = plantillas.some((p) => p.casoId === caso.id)
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(ficha)
+      setCopiada(true)
+      setTimeout(() => setCopiada(false), 2000)
+    } catch {
+      window.prompt('Copia la ficha:', ficha)
+    }
+  }
+
+  return (
+    <>
+      <section className="bloque">
+        <h2>Lección aprendida</h2>
+        <Campo
+          etiqueta="¿Qué cambiarías en el encargo la próxima vez?"
+          ayuda="Una o dos líneas. Lo que falló, lo que faltó pedir o lo que conviene comprobar primero."
+          valor={caso.cierre.leccion}
+          onCambio={(leccion) => cambiarCaso(() => ({ cierre: { leccion } }))}
+          ejemplo="Pedir que marque [falta dato] en vez de completar cifras; partir comprobando las fechas."
+        />
+      </section>
+
+      <section className="bloque">
+        <h2>Plantilla</h2>
+        <p className="campo-ayuda">
+          Si este trabajo se repite, guarda el encargo como plantilla. La encontrarás en el selector
+          de casos, arriba.
+        </p>
+        <button type="button" className="boton secundario" onClick={onGuardarPlantilla}>
+          {guardada ? 'Actualizar la plantilla' : 'Guardar encargo como plantilla'}
+        </button>
+        {plantillas.length > 0 && (
+          <ul className="plantillas">
+            {plantillas.map((p) => (
+              <li key={p.id}>
+                {p.titulo}{' '}
+                <button type="button" className="quitar" onClick={() => onQuitarPlantilla(p.id)}>
+                  Quitar
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="bloque">
+        <div className="fila-titulo">
+          <h2>Ficha para tu portafolio</h2>
+          <button type="button" className="boton secundario" onClick={copiar}>
+            {copiada ? 'Copiada' : 'Copiar ficha'}
+          </button>
+        </div>
+        <p className="campo-ayuda">
+          Resume qué pediste, qué controlaste y qué aprendiste. Sirve para mostrar cómo trabajas con
+          IA sin exponer el contenido.
+        </p>
+        <pre className="ficha">{ficha}</pre>
+      </section>
+    </>
+  )
+}
+
 export default function App() {
   const [estado, setEstado] = useState(cargar)
   const { sincro, borrarRemoto } = useSincro(estado, setEstado)
   const [enlaceCopiado, setEnlaceCopiado] = useState(false)
-  const caso =
-    estado.casos.find((c) => c.id === estado.activoId) ?? estado.casos[0] ?? CASO_EN_ESPERA
+  const caso = normalizar(
+    estado.casos.find((c) => c.id === estado.activoId) ?? estado.casos[0] ?? CASO_EN_ESPERA,
+  )
   const evaluacion = evaluar(caso)
   const listos = PASOS.filter((p) => evaluacion.pasos[p.id]).length
   const enGuia = estado.vista === 'guia'
   const enRuta = estado.vista === 'ruta'
   const fueraDeCaso = enGuia || enRuta
-  const indice = PASOS.findIndex((p) => p.id === estado.vista)
+  const indice = Math.max(0, PASOS.findIndex((p) => p.id === estado.vista))
   const paso = PASOS[indice]
 
   useEffect(() => {
@@ -598,7 +727,7 @@ export default function App() {
     setEstado((e) => ({
       ...e,
       casos: e.casos.map((c) =>
-        c.id === caso.id ? { ...c, ...cambios(c), actualizado: Date.now() } : c,
+        c.id === caso.id ? { ...normalizar(c), ...cambios(normalizar(c)), actualizado: Date.now() } : c,
       ),
     }))
 
@@ -607,12 +736,33 @@ export default function App() {
 
   function crearCaso() {
     const nuevo = casoVacio()
-    setEstado((e) => ({ ...e, casos: [...e.casos, nuevo], activoId: nuevo.id, vista: 'delegar' }))
+    setEstado((e) => ({ ...e, casos: [...e.casos, nuevo], activoId: nuevo.id, vista: 'alcance' }))
+  }
+
+  function guardarPlantilla() {
+    const plantilla = {
+      id: crypto.randomUUID(),
+      casoId: caso.id,
+      titulo: caso.titulo || 'Encargo sin título',
+      delegar: caso.delegar,
+      describir: { ...caso.describir, criterios: caso.describir.criterios.map((c) => ({ ...c, cumple: null })) },
+    }
+    setEstado((e) => ({ ...e, plantillas: [...(e.plantillas ?? []).filter((p) => p.casoId !== caso.id), plantilla] }))
+  }
+
+  function usarPlantilla(id) {
+    const p = (estado.plantillas ?? []).find((x) => x.id === id)
+    if (!p) return
+    const nuevo = casoVacio(p.titulo)
+    nuevo.delegar = { ...nuevo.delegar, ...p.delegar }
+    nuevo.describir = { ...p.describir, criterios: p.describir.criterios.map((c) => nuevoCriterio(c.texto)) }
+    setEstado((e) => ({ ...e, casos: [...e.casos, nuevo], activoId: nuevo.id, vista: 'alcance' }))
+    window.scrollTo({ top: 0 })
   }
 
   function cargarEjemploAgencia() {
     const ejemplo = casoEjemploAgencia()
-    setEstado((e) => ({ ...e, casos: [...e.casos, ejemplo], activoId: ejemplo.id, vista: 'delegar' }))
+    setEstado((e) => ({ ...e, casos: [...e.casos, ejemplo], activoId: ejemplo.id, vista: 'alcance' }))
     window.scrollTo({ top: 0 })
   }
 
@@ -626,7 +776,7 @@ export default function App() {
         ...e,
         casos,
         activoId: casos[0].id,
-        vista: resto.length ? 'delegar' : 'discernir',
+        vista: resto.length ? 'alcance' : 'control',
         subidos: e.subidos.filter((id) => id !== caso.id),
       }
     })
@@ -646,20 +796,23 @@ export default function App() {
     const p = estado.ruta.pasos[i]
     const nuevo = casoVacio(p.caso.titulo)
     nuevo.delegar = { ...nuevo.delegar, objetivo: p.caso.objetivo, modo: p.modo, persona: p.caso.persona, sistema: p.caso.sistema }
-    nuevo.describir = { ...nuevo.describir, producto: p.caso.producto }
-    nuevo.comprobar = p.caso.comprobar
+    nuevo.describir = {
+      ...nuevo.describir,
+      producto: p.caso.producto,
+      criterios: p.caso.comprobar.length ? p.caso.comprobar.map((c) => nuevoCriterio(c)) : nuevo.describir.criterios,
+    }
     setEstado((e) => ({
       ...e,
       casos: [...e.casos, nuevo],
       activoId: nuevo.id,
-      vista: 'delegar',
+      vista: 'alcance',
       ruta: { ...e.ruta, pasos: e.ruta.pasos.map((x, j) => (j === i ? { ...x, casoId: nuevo.id } : x)) },
     }))
     window.scrollTo({ top: 0 })
   }
 
   function abrirCaso(id) {
-    setEstado((e) => ({ ...e, activoId: id, vista: 'delegar' }))
+    setEstado((e) => ({ ...e, activoId: id, vista: 'alcance' }))
     window.scrollTo({ top: 0 })
   }
 
@@ -684,8 +837,8 @@ export default function App() {
   return (
     <div className="pagina">
       <header className="cabecera">
-        <button type="button" className="marca" onClick={() => irA('delegar')}>
-          Cuatro D
+        <button type="button" className="marca" onClick={() => irA('alcance')}>
+          {PRODUCTO}
         </button>
         <div className="casos">
           <label>
@@ -694,10 +847,11 @@ export default function App() {
               value={caso.id}
               onChange={(e) => {
                 if (e.target.value === EJEMPLO_AGENCIA) return cargarEjemploAgencia()
+                if (e.target.value.startsWith(PLANTILLA)) return usarPlantilla(e.target.value.slice(PLANTILLA.length))
                 setEstado((s) => ({
                   ...s,
                   activoId: e.target.value,
-                  vista: s.vista === 'guia' || s.vista === 'ruta' ? 'delegar' : s.vista,
+                  vista: s.vista === 'guia' || s.vista === 'ruta' ? 'alcance' : s.vista,
                 }))
               }}
             >
@@ -706,9 +860,18 @@ export default function App() {
                   {c.titulo || 'Caso sin título'}
                 </option>
               ))}
-              {!estado.casos.some((c) => c.ejemplo === 'agencia') && (
+              {(estado.plantillas ?? []).length > 0 && (
+                <optgroup label="Nuevo caso desde plantilla">
+                  {estado.plantillas.map((p) => (
+                    <option key={p.id} value={PLANTILLA + p.id}>
+                      {p.titulo}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {!estado.casos.some((c) => c.ejemplo === 'rutina' || c.ejemplo === 'agencia') && (
                 <optgroup label="Ejemplos">
-                  <option value={EJEMPLO_AGENCIA}>Cargar ejemplo de Agencia (Duet)</option>
+                  <option value={EJEMPLO_AGENCIA}>Cargar ejemplo de rutina programada (Duet)</option>
                 </optgroup>
               )}
             </select>
@@ -719,7 +882,7 @@ export default function App() {
         </div>
         <div className="vistas">
           {fueraDeCaso && (
-            <button type="button" className="enlace" onClick={() => irA('delegar')}>
+            <button type="button" className="enlace" onClick={() => irA('alcance')}>
               Volver al caso
             </button>
           )}
@@ -733,7 +896,7 @@ export default function App() {
       </header>
 
       {!fueraDeCaso && (
-        <nav aria-label="Pasos del caso">
+        <nav aria-label="Etapas del caso">
           <ol className="pasos">
             {PASOS.map((p, i) => (
               <li key={p.id}>
@@ -764,7 +927,7 @@ export default function App() {
       <main>
         {enGuia ? (
           <div className="hoja" key="guia">
-            <Guia onVolver={() => irA('delegar')} />
+            <Guia onVolver={() => irA('alcance')} />
           </div>
         ) : enRuta ? (
           <div className="hoja" key="ruta">
@@ -790,24 +953,25 @@ export default function App() {
               />
             </div>
             <p className="sobretitulo">
-              Paso {indice + 1} de 4 · {paso.nombre}
+              Etapa {indice + 1} de {PASOS.length} · {paso.nombre}
             </p>
             <h1>{paso.pregunta}</h1>
 
-            {paso.id === 'discernir' && caso.comprobar?.length > 0 && (
-              <aside className="comprobar">
-                <strong>De tu ruta: qué comprobar en este caso</strong>
-                <ul>
-                  {caso.comprobar.map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
-              </aside>
+            {paso.id === 'alcance' && <Alcance {...propsPaso} />}
+            {paso.id === 'encargo' && <Encargo {...propsPaso} />}
+            {paso.id === 'control' && <Control {...propsPaso} />}
+            {paso.id === 'firma' && <Firma {...propsPaso} />}
+            {paso.id === 'cierre' && (
+              <Cierre
+                caso={caso}
+                cambiarCaso={cambiarCaso}
+                plantillas={estado.plantillas ?? []}
+                onGuardarPlantilla={guardarPlantilla}
+                onQuitarPlantilla={(id) =>
+                  setEstado((e) => ({ ...e, plantillas: e.plantillas.filter((p) => p.id !== id) }))
+                }
+              />
             )}
-            {paso.id === 'delegar' && <Delegar {...propsPaso} />}
-            {paso.id === 'describir' && <Describir {...propsPaso} />}
-            {paso.id === 'discernir' && <Discernir {...propsPaso} />}
-            {paso.id === 'diligencia' && <Diligencia {...propsPaso} />}
 
             <div className="avance">
               {indice > 0 && (
@@ -827,8 +991,8 @@ export default function App() {
 
       <footer className="pie">
         <p>
-          Basado en el <em>AI Fluency Framework</em> de Rick Dakan, Joseph Feller y Anthropic (CC
-          BY-NC-SA 4.0). Herramienta de práctica independiente; no es el curso oficial.
+          {PRODUCTO} · Método del ciclo del encargo, de Eduardo Escalante. La persona decide,
+          comprueba y firma.
         </p>
         <details>
           <summary>

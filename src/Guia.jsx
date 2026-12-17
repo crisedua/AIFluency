@@ -1,71 +1,55 @@
-import { MODOS } from './caso.js'
+import { CONSTANCIAS, ETAPAS, PRODUCTO, RIESGOS, TIPOS } from './caso.js'
 
-const COMPETENCIAS = [
-  {
-    n: 1,
-    nombre: 'Delegación',
-    idea: 'Fijar la meta y decidir si conviene usar IA, cuándo y cómo.',
-    partes: [
-      ['Conciencia del problema', '¿Cuál es la meta? ¿Qué tiene que ser cierto al terminar?'],
-      ['Conciencia de la plataforma', '¿Qué puede hacer este sistema y qué no? ¿Qué información ve?'],
-      ['Reparto de tareas', 'Qué se queda contigo, qué hacen juntos y qué toma el sistema.'],
-    ],
-  },
-  {
-    n: 2,
-    nombre: 'Descripción',
-    idea: 'Dar al sistema un encargo con el que pueda actuar de forma útil.',
-    partes: [
-      ['Producto', 'Qué debe salir, para quién y en qué formato.'],
-      ['Proceso', 'Cómo debe abordar el trabajo: pasos, fuentes, orden.'],
-      ['Desempeño', 'Cómo debe comportarse: tono, límites, cuándo detenerse o preguntar.'],
-    ],
-  },
-  {
-    n: 3,
-    nombre: 'Discernimiento',
-    idea: 'Juzgar lo que vuelve. Es el espejo de la descripción.',
-    partes: [
-      ['Producto', '¿El resultado se puede usar? ¿Lo que afirma es correcto?'],
-      ['Proceso', '¿El camino fue razonable o hubo saltos y supuestos?'],
-      ['Desempeño', '¿Se comportó como le pediste?'],
-    ],
-  },
-  {
-    n: 4,
-    nombre: 'Diligencia',
-    idea: 'Hacerte cargo del resultado.',
-    partes: [
-      ['Creación', 'Saber cómo se hizo y con qué sistema.'],
-      ['Transparencia', 'Decidir qué declaras sobre el uso de IA y a quién.'],
-      ['Despliegue', 'Verificar la versión final: ¿pondrías tu nombre en ella?'],
-    ],
-  },
-]
+const DETALLE = {
+  alcance: [
+    ['Entregable', 'Qué necesitas tener listo y para quién. El resultado, no la tarea.'],
+    ['Herramienta', 'Qué ve, en qué se equivoca y qué no le confiarías.'],
+    ['Riesgo', 'Qué pasa si sale mal. De eso depende cuánto vas a comprobar.'],
+    ['Quién hace qué', 'Tu parte, lo que hacen a medias y lo que toma la herramienta.'],
+  ],
+  encargo: [
+    ['Entregable', 'Formato, extensión y destinatario.'],
+    ['Insumos y método', 'Qué material puede usar y en qué orden.'],
+    ['Límites', 'Qué no debe hacer y cuándo detenerse a preguntar.'],
+    ['Criterios de aceptación', 'Condiciones que podrás responder con sí o no. Se escriben antes de pedir.'],
+  ],
+  control: [
+    ['Datos', 'Cada cifra, fecha, nombre o hecho se compara con tus fuentes: correcto, incorrecto o sin confirmar.'],
+    ['Criterios', 'Cada criterio de aceptación se marca como cumple o no cumple.'],
+    ['Ajuste', 'Si algo falla, corriges el borrador o ajustas el encargo y pides de nuevo.'],
+  ],
+  firma: CONSTANCIAS.map((c) => [c.nombre, c.texto]),
+  cierre: [
+    ['Lección aprendida', 'Qué cambiarías en el encargo la próxima vez.'],
+    ['Plantilla', 'El encargo queda guardado para el trabajo que se repite.'],
+    ['Ficha', 'Un resumen del caso para tu portafolio o tu jefatura.'],
+  ],
+}
 
 export default function Guia({ onVolver }) {
   return (
     <article className="guia">
       <p className="sobretitulo">Guía</p>
-      <h1>Las cuatro D, en simple</h1>
+      <h1>El ciclo del encargo, en simple</h1>
       <p className="entrada">
-        La fluidez con IA es trabajar con estos sistemas de forma efectiva, eficiente, ética y
-        segura. No se trata de escribir instrucciones ingeniosas: se trata de criterio. Tú decides
-        qué se encarga, compruebas lo que vuelve y respondes por lo que sale con tu nombre.
+        Trabajar bien con IA se parece a encargar un trabajo a un proveedor: defines qué necesitas,
+        lo pides con claridad, controlas lo que recibes y firmas solo lo que comprobaste. No hacen
+        falta instrucciones ingeniosas. Hace falta el oficio que ya tienes: saber qué es un buen
+        entregable en tu trabajo.
       </p>
 
-      <h2>Cuatro competencias</h2>
+      <h2>Cinco etapas</h2>
       <div className="guia-grilla">
-        {COMPETENCIAS.map((c) => (
-          <section key={c.n} className="tarjeta">
-            <p className="numero">{c.n}</p>
-            <h3>{c.nombre}</h3>
-            <p>{c.idea}</p>
+        {ETAPAS.map((e, i) => (
+          <section key={e.id} className="tarjeta">
+            <p className="numero">{i + 1}</p>
+            <h3>{e.nombre}</h3>
+            <p>{e.pregunta}</p>
             <dl>
-              {c.partes.map(([termino, definicion]) => (
-                <div key={termino}>
-                  <dt>{termino}</dt>
-                  <dd>{definicion}</dd>
+              {DETALLE[e.id].map(([nombre, texto]) => (
+                <div key={nombre}>
+                  <dt>{nombre}</dt>
+                  <dd>{texto}</dd>
                 </div>
               ))}
             </dl>
@@ -73,13 +57,10 @@ export default function Guia({ onVolver }) {
         ))}
       </div>
 
-      <h2>Tres modos de trabajo</h2>
-      <p>
-        Antes de empezar, conviene saber en cuál estás. Cambia lo que tienes que describir y cuánto
-        tienes que revisar.
-      </p>
+      <h2>Tres tipos de encargo</h2>
+      <p>Lo que cambia entre ellos es cuánto estás presente mientras el trabajo se hace.</p>
       <div className="guia-grilla tres">
-        {MODOS.map((m) => (
+        {TIPOS.map((m) => (
           <section key={m.id} className="tarjeta">
             <h3>{m.nombre}</h3>
             <p>
@@ -88,61 +69,49 @@ export default function Guia({ onVolver }) {
           </section>
         ))}
       </div>
-
       <p>
-        En Agencia el sistema actúa cuando no estás mirando, así que el encargo tiene que decir qué
-        puede tocar, cuándo debe detenerse y cómo te avisa. El caso de ejemplo «Resumen de
-        inscripciones cada lunes» muestra ese modo con un asistente que trabaja por su cuenta.
+        En una rutina programada la herramienta actúa cuando no estás mirando. Por eso el encargo
+        dice qué puede tocar, cuándo debe detenerse y cómo te avisa. El caso de ejemplo «Resumen de
+        inscripciones cada lunes» muestra una.
       </p>
 
-      <h2>El ciclo descripción–discernimiento</h2>
-      <p>
-        Casi nunca sale bien a la primera, y eso es normal. El trabajo es un ciclo corto que se
-        repite:
-      </p>
+      <h2>El riesgo fija la exigencia</h2>
+      <div className="guia-grilla tres">
+        {RIESGOS.map((r) => (
+          <section key={r.id} className="tarjeta">
+            <h3>Riesgo {r.nombre.toLowerCase()}</h3>
+            <p>
+              {r.detalle} <strong>Mínimo {r.minimo} datos comprobados.</strong>
+            </p>
+          </section>
+        ))}
+      </div>
+
+      <h2>Las reglas de la firma</h2>
       <ol className="ciclo">
-        <li>
-          <strong>Describe.</strong> Entrega el encargo.
-        </li>
-        <li>
-          <strong>Comprueba.</strong> Marca cada afirmación: se sostiene, falla o es incierta.
-        </li>
-        <li>
-          <strong>Refina.</strong> Ajusta el encargo con lo que aprendiste y vuelve a pedir.
-        </li>
+        <li>Un dato incorrecto bloquea la firma hasta que lo corrijas.</li>
+        <li>Un criterio de aceptación que no se cumple también la bloquea.</li>
+        <li>Un dato sin confirmar no es un fracaso: es una tarea tuya. Lo resuelves o lo declaras. Con riesgo alto, tienes que resolverlo.</li>
+        <li>La herramienta no decide por ti. Te muestra qué falta; enviar sigue siendo tu decisión.</li>
       </ol>
-      <p>
-        Una afirmación incierta no es un fracaso: es una tarea pendiente para ti. Una afirmación que
-        falla significa que el resultado todavía no se puede enviar.
-      </p>
 
       <h2>Cómo usar esta herramienta</h2>
       <p>
         Si quieres empezar por tu propio trabajo, abre «Mi ruta», sube tu currículum y recibe cinco
-        casos de práctica a tu medida. Trabaja un caso real a la vez. Avanza por los cuatro pasos de arriba, copia el encargo en el
-        sistema de IA que uses, pega aquí lo que te devuelva y revísalo. El botón «Preguntar»
-        abre un asistente de IA para resolver dudas; como todo lo que dice una IA, compruébalo. Tus casos se guardan en este navegador y en la nube, sin cuenta, para que
-        puedas retomarlos; no pegues información confidencial.
+        casos de práctica a tu medida. Trabaja un caso real a la vez: avanza por las etapas de
+        arriba, copia el encargo en la herramienta de IA que uses, pega aquí lo que te devuelva y
+        contrólalo. El botón «Preguntar» abre un asistente de IA para resolver dudas; como todo lo
+        que dice una IA, compruébalo. Tus casos se guardan en este navegador y en la nube, sin
+        cuenta; no pegues información confidencial.
       </p>
 
       <aside className="credito">
-        <h2>Créditos y licencia</h2>
+        <h2>Sobre el método</h2>
         <p>
-          Basado en el <em>AI Fluency Framework</em> de Rick Dakan, Joseph Feller y Anthropic,
-          publicado bajo licencia{' '}
-          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noreferrer">
-            CC BY-NC-SA 4.0
-          </a>
-          . Los textos de esta guía son una adaptación al español y se comparten bajo la misma
-          licencia.
-        </p>
-        <p>
-          Cuatro D es una herramienta de práctica independiente. No es el curso oficial ni está
-          afiliada a sus autores. El curso original está en{' '}
-          <a href="https://www.anthropic.com/ai-fluency" target="_blank" rel="noreferrer">
-            anthropic.com/ai-fluency
-          </a>
-          .
+          El ciclo del encargo es un método de Eduardo Escalante. Se apoya en prácticas habituales
+          de la gestión de proyectos: definición de alcance, criterios de aceptación, control de
+          calidad, acta de entrega y lecciones aprendidas. {PRODUCTO} es la herramienta para
+          practicarlo.
         </p>
       </aside>
 

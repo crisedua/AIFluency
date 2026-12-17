@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react'
-import { MODOS, evaluar } from './caso.js'
+import { ETAPAS, TIPOS, evaluar } from './caso.js'
 import { MIN_CV, leerArchivo, sinContacto } from './cv.js'
 
-const COMPETENCIAS = {
-  delegacion: 'Delegación',
-  descripcion: 'Descripción',
-  discernimiento: 'Discernimiento',
-  diligencia: 'Diligencia',
+// Rutas creadas con una versión anterior guardaban otros nombres.
+const ANTERIOR = {
+  delegacion: 'alcance', descripcion: 'encargo', discernimiento: 'control', diligencia: 'firma',
+  automatizacion: 'puntual', aumento: 'conjunto', agencia: 'rutina',
 }
+const nombreDe = (lista, id) => lista.find((x) => x.id === (ANTERIOR[id] ?? id))?.nombre ?? ''
 const CAMPOS = [
   { id: 'rol', nombre: 'Rol' },
   { id: 'sector', nombre: 'Sector' },
@@ -159,7 +159,7 @@ export default function Ruta({ ruta, casos, espacio, onGuardar, onPracticar, onA
         </div>
         <div className="perfil-listas">
           <div>
-            <h3>Donde la IA puede participar</h3>
+            <h3>Lo que puedes encargar</h3>
             <ul>
               {perfil.tareas.map((t) => (
                 <li key={t}>{t}</li>
@@ -191,7 +191,7 @@ export default function Ruta({ ruta, casos, espacio, onGuardar, onPracticar, onA
                 </span>
                 <div>
                   <p className="ruta-etiquetas">
-                    {COMPETENCIAS[p.competencia]} · {MODOS.find((m) => m.id === p.modo)?.nombre}
+                    Foco: {nombreDe(ETAPAS, p.etapa ?? p.competencia)} · {nombreDe(TIPOS, p.modo)}
                     {caso && <strong> · {listo ? 'Listo para firmar' : 'En curso'}</strong>}
                   </p>
                   <h3>{p.titulo}</h3>

@@ -1,63 +1,89 @@
-// Modelo de un caso, caso de ejemplo y reglas de firma.
+// Modelo de un caso, casos de ejemplo y reglas de firma del ciclo del encargo.
+
+export const PRODUCTO = 'Con mi firma'
 
 const nuevoId = () =>
   globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random().toString(36).slice(2)}`
 
-export const MODOS = [
+// Las cinco etapas del ciclo. Las cuatro primeras llevan a la firma; la quinta deja aprendizaje.
+export const ETAPAS = [
+  { id: 'alcance', nombre: 'Alcance', pregunta: '¿Qué entregable necesitas y qué parte haces tú?' },
+  { id: 'encargo', nombre: 'Encargo', pregunta: '¿Qué pides y cómo sabrás que está bien?' },
+  { id: 'control', nombre: 'Control', pregunta: '¿Lo que volvió es cierto y cumple lo pedido?' },
+  { id: 'firma', nombre: 'Firma', pregunta: '¿Respondes por esto con tu nombre?' },
+  { id: 'cierre', nombre: 'Cierre', pregunta: '¿Qué te llevas para la próxima vez?' },
+]
+
+// Tipo de encargo: cuánta presencia tuya tiene el trabajo mientras se hace.
+export const TIPOS = [
   {
-    id: 'automatizacion',
-    nombre: 'Automatización',
-    resumen: 'La IA ejecuta una tarea definida.',
-    detalle: 'Tú sabes exactamente qué quieres; el sistema lo produce y tú lo revisas.',
+    id: 'puntual',
+    nombre: 'Tarea puntual',
+    resumen: 'Pides algo definido y lo revisas al recibirlo.',
+    detalle: 'Sabes qué quieres. La herramienta lo produce de una vez y tú controlas el resultado.',
   },
   {
-    id: 'aumento',
-    nombre: 'Aumento',
-    resumen: 'Persona e IA piensan juntas.',
-    detalle: 'Van y vienen: tú aportas criterio y contexto, el sistema aporta opciones y borradores.',
+    id: 'conjunto',
+    nombre: 'Trabajo conjunto',
+    resumen: 'Lo construyen en varias idas y vueltas.',
+    detalle: 'Tú pones el criterio y el contexto; la herramienta propone opciones y borradores.',
   },
   {
-    id: 'agencia',
-    nombre: 'Agencia',
-    resumen: 'Configuras la IA para que actúe después.',
-    detalle: 'Defines reglas y límites hoy para un trabajo que el sistema hará sin ti presente.',
+    id: 'rutina',
+    nombre: 'Rutina programada',
+    resumen: 'Dejas reglas para un trabajo que se repite sin ti.',
+    detalle: 'Defines hoy permisos y límites. Como nadie mira mientras ocurre, el control va después.',
+  },
+]
+
+// Nivel de riesgo: qué pasa si el resultado sale mal. Fija la exigencia del control.
+export const RIESGOS = [
+  { id: 'bajo', nombre: 'Bajo', detalle: 'Uso interno; un error se corrige sin costo.', minimo: 3 },
+  { id: 'medio', nombre: 'Medio', detalle: 'Lo lee jefatura o un cliente; un error te deja mal.', minimo: 3 },
+  {
+    id: 'alto',
+    nombre: 'Alto',
+    detalle: 'Hay dinero, contratos o personas en juego. Nada puede quedar sin confirmar.',
+    minimo: 5,
   },
 ]
 
 export const ESTADOS = [
-  { id: 'sostiene', nombre: 'Se sostiene' },
-  { id: 'falla', nombre: 'Falla' },
-  { id: 'incierto', nombre: 'Incierto' },
+  { id: 'sostiene', nombre: 'Correcto' },
+  { id: 'falla', nombre: 'Incorrecto' },
+  { id: 'incierto', nombre: 'Sin confirmar' },
 ]
 
-export const DIMENSIONES = [
-  { id: 'producto', nombre: 'Producto', pregunta: '¿El resultado se puede usar tal como está?' },
-  { id: 'proceso', nombre: 'Proceso', pregunta: '¿El camino que siguió fue razonable?' },
-  { id: 'desempeno', nombre: 'Desempeño', pregunta: '¿Se comportó como le pediste?' },
+// Acta de firma: cuatro constancias que deja la persona antes de entregar.
+export const CONSTANCIAS = [
+  {
+    id: 'trazable',
+    nombre: 'Trazabilidad',
+    texto: 'Puedo explicar cómo se hizo: qué herramienta usé, qué pedí y qué cambié yo.',
+  },
+  {
+    id: 'reservado',
+    nombre: 'Reserva',
+    texto: 'No entregué a la herramienta datos que no me corresponde compartir.',
+  },
+  {
+    id: 'declarado',
+    nombre: 'Declaración',
+    texto: 'Sé qué voy a decir sobre el uso de IA y a quién.',
+  },
+  {
+    id: 'respondo',
+    nombre: 'Responsabilidad',
+    texto: 'Leí la versión final completa y respondo por ella.',
+  },
 ]
-
-export const CONTROLES = [
-  {
-    id: 'creacion',
-    nombre: 'Creación',
-    texto: 'Sé cómo se hizo: qué sistema usé, qué le pedí y qué partes cambié yo.',
-  },
-  {
-    id: 'transparencia',
-    nombre: 'Transparencia',
-    texto: 'Tengo claro qué voy a declarar sobre el uso de IA y a quién.',
-  },
-  {
-    id: 'despliegue',
-    nombre: 'Despliegue',
-    texto: 'Revisé la versión final y pondría mi nombre en ella.',
-  },
-]
-
-export const MIN_AFIRMACIONES = 3
 
 export function nuevaAfirmacion(texto = '') {
   return { id: nuevoId(), texto, estado: 'pendiente', nota: '' }
+}
+
+export function nuevoCriterio(texto = '') {
+  return { id: nuevoId(), texto, cumple: null }
 }
 
 export function casoVacio(titulo = 'Caso sin título') {
@@ -66,16 +92,37 @@ export function casoVacio(titulo = 'Caso sin título') {
     titulo,
     creado: new Date().toISOString(),
     actualizado: Date.now(),
-    delegar: { objetivo: '', plataforma: '', modo: '', persona: '', compartido: '', sistema: '' },
-    describir: { producto: '', proceso: '', desempeno: '' },
+    delegar: { objetivo: '', plataforma: '', modo: '', riesgo: '', persona: '', compartido: '', sistema: '' },
+    describir: { producto: '', proceso: '', desempeno: '', criterios: [nuevoCriterio(), nuevoCriterio()] },
     discernir: {
       referencia: '',
       borrador: '',
       afirmaciones: [nuevaAfirmacion(), nuevaAfirmacion(), nuevaAfirmacion()],
-      puntajes: { producto: 0, proceso: 0, desempeno: 0 },
       vueltas: 1,
     },
-    diligencia: { creacion: false, transparencia: false, despliegue: false, declaracion: '' },
+    diligencia: { trazable: false, reservado: false, declarado: false, respondo: false, declaracion: '' },
+    cierre: { leccion: '' },
+  }
+}
+
+// Casos guardados con una versión anterior: se completan los campos nuevos sin perder nada.
+const TIPO_ANTERIOR = { automatizacion: 'puntual', aumento: 'conjunto', agencia: 'rutina' }
+export function normalizar(caso) {
+  if (caso.cierre && caso.describir.criterios && 'trazable' in caso.diligencia) return caso
+  const g = caso.diligencia
+  return {
+    ...caso,
+    delegar: { riesgo: '', ...caso.delegar, modo: TIPO_ANTERIOR[caso.delegar.modo] ?? caso.delegar.modo },
+    describir: { criterios: [nuevoCriterio(), nuevoCriterio()], ...caso.describir },
+    diligencia: {
+      trazable: Boolean(g.creacion),
+      reservado: false,
+      declarado: Boolean(g.transparencia),
+      respondo: Boolean(g.despliegue),
+      declaracion: g.declaracion ?? '',
+      ...('trazable' in g ? g : {}),
+    },
+    cierre: caso.cierre ?? { leccion: '' },
   }
 }
 
@@ -87,7 +134,8 @@ export function casoEjemplo() {
       'Que dirección sepa en dos minutos cómo va la migración del CRM y qué decisión necesito de ellos esta semana.',
     plataforma:
       'Un asistente de chat. Redacta y ordena bien a partir de mis notas. No ve el cronograma ni el presupuesto: solo conoce lo que yo le pegue, y puede completar vacíos con frases que suenan correctas.',
-    modo: 'automatizacion',
+    modo: 'puntual',
+    riesgo: 'medio',
     persona: 'Decidir qué se informa, verificar cada cifra y fecha, y firmar el informe.',
     compartido: 'Ordenar los temas y ajustar el tono para dirección.',
     sistema: 'Redactar el primer borrador a partir de mis notas.',
@@ -99,6 +147,11 @@ export function casoEjemplo() {
       'Usa solo las notas que te entrego. Primero resume el avance, luego el presupuesto y al final los riesgos. Si falta un dato, déjalo marcado como [falta dato].',
     desempeno:
       'Tono sobrio y directo, sin adjetivos de entusiasmo. No inventes cifras ni fechas. Si algo en mis notas se contradice, detente y pregúntame antes de redactar.',
+    criterios: [
+      nuevoCriterio('Tiene 150 palabras o menos, en tres bloques: avance, presupuesto y riesgos.'),
+      nuevoCriterio('Cada cifra y cada fecha aparece en mis notas.'),
+      nuevoCriterio('Termina con la decisión que se le pide a dirección.'),
+    ],
   }
   caso.discernir.referencia =
     'Mis notas de la semana:\n' +
@@ -120,17 +173,18 @@ export function casoEjemplo() {
   return caso
 }
 
-// Segundo ejemplo: modo Agencia. Configuras hoy un asistente que actuará sin ti presente.
+// Segundo ejemplo: una rutina programada. Dejas reglas hoy para un asistente que actuará sin ti presente.
 export function casoEjemploAgencia() {
   const caso = casoVacio('Resumen de inscripciones cada lunes (Duet)')
   caso.esEjemplo = true
-  caso.ejemplo = 'agencia'
+  caso.ejemplo = 'rutina'
   caso.delegar = {
     objetivo:
       'Saber cada lunes a las 9:00 cuántas personas se inscribieron al curso la semana anterior y por dónde llegaron, sin armar el resumen a mano.',
     plataforma:
       'Claude Duet, un asistente que trabaja por su cuenta y me escribe cuando termina. Usa mis aplicaciones conectadas, así que puede leer la exportación de inscripciones y escribir en mi hoja de cálculo. No sabe qué registros son de prueba ni cuáles están duplicados salvo que yo se lo diga. Como actúa cuando no estoy mirando, un error puede repetirse varias semanas antes de que lo note.',
-    modo: 'agencia',
+    modo: 'rutina',
+    riesgo: 'medio',
     persona:
       'Decidir qué cuenta como inscripción válida, revisar el resumen antes de usarlo y escribirle a los inscritos.',
     compartido: 'Ajustar las reglas después de las primeras semanas, con lo que muestre la revisión.',
@@ -143,6 +197,11 @@ export function casoEjemploAgencia() {
       'Usa solo la exportación de inscripciones de la plataforma del curso. Excluye los correos de mi propio dominio (son pruebas) y cuenta una sola vez los correos repetidos. Agrega una fila para la semana; no toques las filas anteriores.',
     desempeno:
       'Tienes permiso para leer la exportación y agregar una fila, nada más: no envíes correos a inscritos, no borres ni edites datos existentes. Si la exportación viene vacía o el total cambia más de 50 % respecto a la semana anterior, no escribas en la hoja: avísame y espera. Indica siempre el rango de fechas que usaste y cuántos registros excluiste.',
+    criterios: [
+      nuevoCriterio('El total excluye las pruebas y cuenta una sola vez los correos repetidos.'),
+      nuevoCriterio('Indica el rango de fechas usado y cuántos registros excluyó.'),
+      nuevoCriterio('Solo agregó una fila a la hoja; las anteriores quedaron igual.'),
+    ],
   }
   caso.discernir.referencia =
     'Lo que revisé yo:\n' +
@@ -165,65 +224,109 @@ export function casoEjemploAgencia() {
   return caso
 }
 
-const lleno = (t) => t.trim().length > 0
+const lleno = (t) => (t ?? '').trim().length > 0
 
 export function briefDe(caso) {
-  const { producto, proceso, desempeno } = caso.describir
+  const { producto, proceso, desempeno, criterios = [] } = caso.describir
+  const lista = criterios.filter((c) => lleno(c.texto)).map((c) => `- ${c.texto.trim()}`).join('\n')
   const partes = [
-    ['QUÉ NECESITO (producto)', producto],
-    ['CÓMO ABORDARLO (proceso)', proceso],
-    ['CÓMO COMPORTARTE (desempeño)', desempeno],
+    ['ENTREGABLE', producto],
+    ['INSUMOS Y MÉTODO', proceso],
+    ['LÍMITES', desempeno],
+    ['ANTES DE ENTREGAR, COMPRUEBA QUE', lista],
   ].filter(([, texto]) => lleno(texto))
   return partes.map(([titulo, texto]) => `${titulo}\n${texto.trim()}`).join('\n\n')
 }
 
+// Ficha del caso para un portafolio: qué se pidió, qué se controló y qué se aprendió.
+export function fichaDe(caso) {
+  const c = normalizar(caso)
+  const e = evaluar(c)
+  const nombre = (lista, id) => lista.find((x) => x.id === id)?.nombre ?? 'Sin definir'
+  const corregidas = c.discernir.afirmaciones.filter((a) => lleno(a.texto) && lleno(a.nota)).length
+  return [
+    c.titulo,
+    `Objetivo: ${c.delegar.objetivo.trim() || 'Sin definir'}`,
+    `Tipo de encargo: ${nombre(TIPOS, c.delegar.modo)} · Riesgo: ${nombre(RIESGOS, c.delegar.riesgo)}`,
+    `Herramienta: ${c.delegar.plataforma.trim() || 'Sin definir'}`,
+    `Mi parte: ${c.delegar.persona.trim() || 'Sin definir'}`,
+    `Control: ${e.revisadas} datos comprobados (${corregidas} con evidencia anotada), ${e.criterios.length} criterios de aceptación evaluados, ${c.discernir.vueltas} ${c.discernir.vueltas === 1 ? 'vuelta' : 'vueltas'} del encargo.`,
+    `Estado: ${e.listo ? 'firmado por mí' : 'en revisión'}`,
+    c.diligencia.declaracion.trim() && `Declaración de uso de IA: ${c.diligencia.declaracion.trim()}`,
+    lleno(c.cierre.leccion) && `Lección aprendida: ${c.cierre.leccion.trim()}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
 // Todo lo que decide si el resultado se puede firmar vive aquí.
-export function evaluar(caso) {
+export function evaluar(casoGuardado) {
+  const caso = normalizar(casoGuardado)
   const { delegar, describir, discernir, diligencia } = caso
+  const riesgo = RIESGOS.find((r) => r.id === delegar.riesgo)
+  const minimo = riesgo?.minimo ?? 3
   const escritas = discernir.afirmaciones.filter((a) => lleno(a.texto))
   const cuenta = (estado) => escritas.filter((a) => a.estado === estado).length
   const fallidas = cuenta('falla')
   const inciertas = cuenta('incierto')
   const pendientes = cuenta('pendiente')
   const revisadas = escritas.length - pendientes
-  const sinPuntaje = DIMENSIONES.filter((d) => !discernir.puntajes[d.id])
-  const sinControl = CONTROLES.filter((c) => !diligencia[c.id])
+  const criterios = describir.criterios.filter((c) => lleno(c.texto))
+  const sinEvaluar = criterios.filter((c) => c.cumple === null).length
+  const incumplidos = criterios.filter((c) => c.cumple === false).length
+  const sinConstancia = CONSTANCIAS.filter((c) => !diligencia[c.id])
 
-  const bloqueos = []
+  const control = []
   if (fallidas > 0) {
-    bloqueos.push(
+    control.push(
       fallidas === 1
-        ? 'Hay 1 afirmación que falla. Corrige el borrador o refina el encargo, y vuelve a revisarla.'
-        : `Hay ${fallidas} afirmaciones que fallan. Corrige el borrador o refina el encargo, y vuelve a revisarlas.`,
+        ? 'Hay 1 dato incorrecto. Corrige el borrador o ajusta el encargo, y vuelve a comprobarlo.'
+        : `Hay ${fallidas} datos incorrectos. Corrige el borrador o ajusta el encargo, y vuelve a comprobarlos.`,
     )
   }
-  if (revisadas < MIN_AFIRMACIONES) {
-    bloqueos.push(
-      `Revisa al menos ${MIN_AFIRMACIONES} afirmaciones (llevas ${revisadas}).`,
+  if (revisadas < minimo) {
+    control.push(`Comprueba al menos ${minimo} datos (llevas ${revisadas}).`)
+  }
+  if (riesgo?.id === 'alto' && inciertas > 0) {
+    control.push('Con riesgo alto no puede quedar ningún dato sin confirmar.')
+  }
+  if (criterios.length === 0) {
+    control.push('Escribe al menos un criterio de aceptación en el Encargo.')
+  } else if (incumplidos > 0) {
+    control.push(
+      incumplidos === 1
+        ? 'Hay 1 criterio de aceptación que no se cumple.'
+        : `Hay ${incumplidos} criterios de aceptación que no se cumplen.`,
+    )
+  } else if (sinEvaluar > 0) {
+    control.push(
+      sinEvaluar === 1 ? 'Falta evaluar 1 criterio de aceptación.' : `Falta evaluar ${sinEvaluar} criterios de aceptación.`,
     )
   }
-  if (sinPuntaje.length > 0) {
-    bloqueos.push(`Falta puntuar: ${sinPuntaje.map((d) => d.nombre).join(', ')}.`)
+  const bloqueos = [...control]
+  if (sinConstancia.length > 0) {
+    bloqueos.push(`Falta dejar constancia de: ${sinConstancia.map((c) => c.nombre.toLowerCase()).join(', ')}.`)
   }
-  if (sinControl.length > 0) {
-    bloqueos.push(`Falta confirmar: ${sinControl.map((c) => c.nombre).join(', ')}.`)
-  }
-
-  const discernirListo =
-    fallidas === 0 && revisadas >= MIN_AFIRMACIONES && sinPuntaje.length === 0
 
   return {
     fallidas,
     inciertas,
     pendientes,
     revisadas,
+    minimo,
+    criterios,
+    incumplidos,
+    sinEvaluar,
+    control,
     bloqueos,
     listo: bloqueos.length === 0,
     pasos: {
-      delegar: lleno(delegar.objetivo) && lleno(delegar.plataforma) && Boolean(delegar.modo) && lleno(delegar.persona),
-      describir: [describir.producto, describir.proceso, describir.desempeno].every(lleno),
-      discernir: discernirListo,
-      diligencia: bloqueos.length === 0,
+      alcance:
+        lleno(delegar.objetivo) && lleno(delegar.plataforma) && Boolean(delegar.modo) && Boolean(delegar.riesgo) && lleno(delegar.persona),
+      encargo: lleno(describir.producto) && criterios.length > 0,
+      control: control.length === 0,
+      firma: bloqueos.length === 0,
+      cierre: lleno(caso.cierre.leccion),
     },
   }
 }

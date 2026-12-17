@@ -175,7 +175,7 @@ select {
 .pasos {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   margin: 0;
   padding: 0;
   border-bottom: 1px solid var(--linea);
@@ -1285,7 +1285,7 @@ input[type='text']:focus {
 
 @media (max-width: 760px) {
   .pasos {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px;
   }
 
@@ -1925,5 +1925,58 @@ h1 {
 
   .vistas {
     gap: 8px;
+  }
+}
+
+/* ---------- Criterios de aceptación, plantillas y ficha ---------- */
+
+.criterios,
+.plantillas {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+}
+
+.criterios li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.criterios input[type='text'] {
+  width: 100%;
+}
+
+.afirmacion.criterio span.afirmacion-texto {
+  padding: 8px 0;
+}
+
+.plantillas li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linea);
+  font-size: 0.94rem;
+}
+
+.ficha {
+  white-space: pre-wrap;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  background: var(--papel);
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin: 12px 0 0;
+}
+
+.veredicto ul {
+  margin: 0 0 12px;
+  padding-left: 18px;
+}
+
+@media (max-width: 640px) {
+  .paso-nombre {
+    font-size: 0.72rem;
   }
 }
