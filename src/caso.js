@@ -7,11 +7,46 @@ const nuevoId = () =>
 
 // Las cinco etapas del ciclo. Las cuatro primeras llevan a la firma; la quinta deja aprendizaje.
 export const ETAPAS = [
-  { id: 'alcance', nombre: 'Alcance', pregunta: '¿Qué entregable necesitas y qué parte haces tú?' },
-  { id: 'encargo', nombre: 'Encargo', pregunta: '¿Qué pides y cómo sabrás que está bien?' },
-  { id: 'control', nombre: 'Control', pregunta: '¿Lo que volvió es cierto y cumple lo pedido?' },
-  { id: 'firma', nombre: 'Firma', pregunta: '¿Respondes por esto con tu nombre?' },
-  { id: 'cierre', nombre: 'Cierre', pregunta: '¿Qué te llevas para la próxima vez?' },
+  {
+    id: 'alcance',
+    nombre: 'Alcance',
+    corto: 'Qué necesitas',
+    pregunta: '¿Qué necesitas tener listo?',
+    accion: 'Dices qué necesitas, para quién y qué tan grave sería un error.',
+    ayuda: 'Revisa mi alcance: ¿está claro lo que necesito y elegí bien el tipo de encargo y el riesgo?',
+  },
+  {
+    id: 'encargo',
+    nombre: 'Encargo',
+    corto: 'Qué le pides',
+    pregunta: '¿Qué le vas a pedir a la IA?',
+    accion: 'Escribes el pedido y las condiciones para aceptarlo. Lo copias y lo pegas en tu herramienta de IA.',
+    ayuda: 'Revisa mi encargo y dime qué le falta. Propón criterios de aceptación mejores.',
+  },
+  {
+    id: 'control',
+    nombre: 'Control',
+    corto: 'Qué revisas',
+    pregunta: '¿Lo que te devolvió es cierto?',
+    accion: 'Pegas lo que te devolvió la IA y compruebas cada dato contra tus fuentes.',
+    ayuda: '¿Qué datos de este borrador debería comprobar primero, y contra qué?',
+  },
+  {
+    id: 'firma',
+    nombre: 'Firma',
+    corto: 'Si lo envías',
+    pregunta: '¿Lo envías con tu nombre?',
+    accion: 'Ves si ya puedes enviarlo con tu nombre o qué falta todavía.',
+    ayuda: '¿Qué me falta para poder firmar este trabajo?',
+  },
+  {
+    id: 'cierre',
+    nombre: 'Cierre',
+    corto: 'Qué aprendes',
+    pregunta: '¿Qué te llevas para la próxima vez?',
+    accion: 'Anotas lo aprendido y guardas el pedido para reutilizarlo.',
+    ayuda: 'Propón una lección aprendida para este caso.',
+  },
 ]
 
 // Tipo de encargo: cuánta presencia tuya tiene el trabajo mientras se hace.
@@ -322,7 +357,7 @@ export function evaluar(casoGuardado) {
     listo: bloqueos.length === 0,
     pasos: {
       alcance:
-        lleno(delegar.objetivo) && lleno(delegar.plataforma) && Boolean(delegar.modo) && Boolean(delegar.riesgo) && lleno(delegar.persona),
+        lleno(delegar.objetivo) && Boolean(delegar.modo) && Boolean(delegar.riesgo),
       encargo: lleno(describir.producto) && criterios.length > 0,
       control: control.length === 0,
       firma: bloqueos.length === 0,

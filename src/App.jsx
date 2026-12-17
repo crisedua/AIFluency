@@ -18,6 +18,7 @@ import {
 } from './caso.js'
 import Asistente from './Asistente.jsx'
 import Guia from './Guia.jsx'
+import Inicio, { Armar } from './Inicio.jsx'
 import Ruta from './Ruta.jsx'
 import { perfilEnTexto } from './cv.js'
 import { useSincro } from './sincro.js'
@@ -49,7 +50,9 @@ function cargar() {
       subidos: [],
       plantillas: [],
       ...guardado,
-      vista: VISTA_ANTERIOR[guardado.vista] ?? guardado.vista,
+      // Quien ya usaba la herramienta ve una vez la pantalla de inicio nueva.
+      vista: guardado.inicioVisto ? (VISTA_ANTERIOR[guardado.vista] ?? guardado.vista) : 'inicio',
+      inicioVisto: true,
       espacio: guardado.espacio ?? crypto.randomUUID(),
     }
   }
@@ -57,7 +60,8 @@ function cargar() {
   return {
     casos: ajeno ? [] : [ejemplo, casoEjemploAgencia()],
     activoId: ejemplo.id,
-    vista: 'control',
+    vista: 'inicio',
+    inicioVisto: true,
     espacio: ajeno ?? crypto.randomUUID(),
     subidos: [],
     plantillas: [],
@@ -92,10 +96,9 @@ function Alcance({ caso, cambiar }) {
   return (
     <>
       <section className="bloque">
-        <h2>Entregable</h2>
         <Campo
-          etiqueta="¿Qué necesitas tener listo, y para quién?"
-          ayuda="El resultado que importa, no la tarea. ¿Qué tiene que ser cierto cuando termines?"
+          etiqueta="1. ¿Qué necesitas tener listo, y para quién?"
+          ayuda="Piensa en el resultado, no en la tarea."
           valor={d.objetivo}
           onCambio={set('objetivo')}
           ejemplo="Que el cliente entienda el cambio de alcance y lo apruebe esta semana."
@@ -103,7 +106,34 @@ function Alcance({ caso, cambiar }) {
       </section>
 
       <section className="bloque">
-        <h2>Herramienta</h2>
+        <p className="campo-etiqueta">2. ¿Cómo vas a trabajar con la IA?</p>
+        <div className="modos" role="radiogroup" aria-label="Tipo de encargo">
+          {TIPOS.map((m) => (
+            <label key={m.id} className={`modo ${d.modo === m.id ? 'activo' : ''}`}>
+              <input type="radio" name="tipo" checked={d.modo === m.id} onChange={() => set('modo')(m.id)} />
+              <strong>{m.nombre}</strong>
+              <span>{m.resumen}</span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <section className="bloque">
+        <p className="campo-etiqueta">3. ¿Qué tan grave sería un error?</p>
+        <p className="campo-ayuda">A más riesgo, más datos tendrás que comprobar antes de firmar.</p>
+        <div className="modos" role="radiogroup" aria-label="Nivel de riesgo">
+          {RIESGOS.map((r) => (
+            <label key={r.id} className={`modo ${d.riesgo === r.id ? 'activo' : ''}`}>
+              <input type="radio" name="riesgo" checked={d.riesgo === r.id} onChange={() => set('riesgo')(r.id)} />
+              <strong>{r.nombre}</strong>
+              <span>{r.detalle}</span>
+            </label>
+          ))}
+        </div>
+      </section>
+
+      <details className="opcional">
+        <summary>Opcional: la herramienta que usas y quién hace qué</summary>
         <Campo
           etiqueta="¿Con qué herramienta de IA, y qué sabes de ella?"
           ayuda="Qué información ve, en qué suele equivocarse, qué no deberías confiarle."
@@ -111,60 +141,12 @@ function Alcance({ caso, cambiar }) {
           onCambio={set('plataforma')}
           ejemplo="Redacta bien, pero no conoce nuestros datos ni puede verificar fechas."
         />
-      </section>
-
-      <section className="bloque">
-        <h2>Tipo de encargo</h2>
-        <div className="modos" role="radiogroup" aria-label="Tipo de encargo">
-          {TIPOS.map((m) => (
-            <label key={m.id} className={`modo ${d.modo === m.id ? 'activo' : ''}`}>
-              <input type="radio" name="tipo" checked={d.modo === m.id} onChange={() => set('modo')(m.id)} />
-              <strong>{m.nombre}</strong>
-              <span>{m.resumen}</span>
-              <small>{m.detalle}</small>
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <section className="bloque">
-        <h2>Riesgo si sale mal</h2>
-        <p className="campo-ayuda">El riesgo fija cuánto tendrás que comprobar antes de firmar.</p>
-        <div className="modos" role="radiogroup" aria-label="Nivel de riesgo">
-          {RIESGOS.map((r) => (
-            <label key={r.id} className={`modo ${d.riesgo === r.id ? 'activo' : ''}`}>
-              <input type="radio" name="riesgo" checked={d.riesgo === r.id} onChange={() => set('riesgo')(r.id)} />
-              <strong>{r.nombre}</strong>
-              <span>{r.detalle}</span>
-              <small>Mínimo {r.minimo} datos comprobados.</small>
-            </label>
-          ))}
-        </div>
-      </section>
-
-      <section className="bloque">
-        <h2>Quién hace qué</h2>
         <div className="tres-columnas">
-          <Campo
-            etiqueta="Tu parte"
-            ayuda="Decidir, comprobar, firmar."
-            valor={d.persona}
-            onCambio={set('persona')}
-          />
-          <Campo
-            etiqueta="A medias"
-            ayuda="Lo que mejora con ida y vuelta."
-            valor={d.compartido}
-            onCambio={set('compartido')}
-          />
-          <Campo
-            etiqueta="La herramienta"
-            ayuda="Lo que puedes controlar después."
-            valor={d.sistema}
-            onCambio={set('sistema')}
-          />
+          <Campo etiqueta="Tu parte" ayuda="Decidir, comprobar, firmar." valor={d.persona} onCambio={set('persona')} />
+          <Campo etiqueta="A medias" ayuda="Lo que mejora con ida y vuelta." valor={d.compartido} onCambio={set('compartido')} />
+          <Campo etiqueta="La herramienta" ayuda="Lo que puedes controlar después." valor={d.sistema} onCambio={set('sistema')} />
         </div>
-      </section>
+      </details>
     </>
   )
 }
@@ -699,6 +681,8 @@ export default function App() {
   const [estado, setEstado] = useState(cargar)
   const { sincro, borrarRemoto } = useSincro(estado, setEstado)
   const [enlaceCopiado, setEnlaceCopiado] = useState(false)
+  const [asistenteAbierto, setAsistenteAbierto] = useState(false)
+  const [pedido, setPedido] = useState({ texto: '', n: 0 })
   const caso = normalizar(
     estado.casos.find((c) => c.id === estado.activoId) ?? estado.casos[0] ?? CASO_EN_ESPERA,
   )
@@ -706,7 +690,10 @@ export default function App() {
   const listos = PASOS.filter((p) => evaluacion.pasos[p.id]).length
   const enGuia = estado.vista === 'guia'
   const enRuta = estado.vista === 'ruta'
-  const fueraDeCaso = enGuia || enRuta
+  const enInicio = estado.vista === 'inicio'
+  const fueraDeCaso = enGuia || enRuta || enInicio
+  const esEjemplo = Boolean(caso.esEjemplo || caso.ejemplo)
+  const sinEmpezar = !caso.delegar.objetivo.trim() && !caso.describir.producto.trim()
   const indice = Math.max(0, PASOS.findIndex((p) => p.id === estado.vista))
   const paso = PASOS[indice]
 
@@ -737,6 +724,49 @@ export default function App() {
   function crearCaso() {
     const nuevo = casoVacio()
     setEstado((e) => ({ ...e, casos: [...e.casos, nuevo], activoId: nuevo.id, vista: 'alcance' }))
+  }
+
+  // El asistente propuso un caso a partir de una frase: se crea (o se rellena el caso vacío).
+  function casoArmado(b, enEste = false) {
+    const base = enEste ? caso : casoVacio(b.titulo)
+    const nuevo = {
+      ...base,
+      titulo: b.titulo,
+      armado: true,
+      actualizado: Date.now(),
+      delegar: { ...base.delegar, objetivo: b.objetivo, modo: b.modo, riesgo: b.riesgo, persona: b.persona, compartido: b.compartido, sistema: b.sistema },
+      describir: {
+        ...base.describir,
+        producto: b.producto,
+        proceso: b.proceso,
+        desempeno: b.desempeno,
+        criterios: b.criterios.length ? b.criterios.map((c) => nuevoCriterio(c)) : base.describir.criterios,
+      },
+    }
+    setEstado((e) => ({
+      ...e,
+      casos: enEste ? e.casos.map((c) => (c.id === nuevo.id ? nuevo : c)) : [...e.casos, nuevo],
+      activoId: nuevo.id,
+      vista: 'alcance',
+    }))
+    window.scrollTo({ top: 0 })
+  }
+
+  function verEjemplo() {
+    const existente = estado.casos.find((c) => c.esEjemplo)
+    const ejemplo = existente ?? casoEjemplo()
+    setEstado((e) => ({
+      ...e,
+      casos: existente ? e.casos : [...e.casos, ejemplo],
+      activoId: ejemplo.id,
+      vista: 'alcance',
+    }))
+    window.scrollTo({ top: 0 })
+  }
+
+  function pedirAyuda(texto) {
+    setAsistenteAbierto(true)
+    setPedido((p) => ({ texto, n: p.n + 1 }))
   }
 
   function guardarPlantilla() {
@@ -837,7 +867,7 @@ export default function App() {
   return (
     <div className="pagina">
       <header className="cabecera">
-        <button type="button" className="marca" onClick={() => irA('alcance')}>
+        <button type="button" className="marca" onClick={() => irA('inicio')}>
           {PRODUCTO}
         </button>
         <div className="casos">
@@ -851,7 +881,7 @@ export default function App() {
                 setEstado((s) => ({
                   ...s,
                   activoId: e.target.value,
-                  vista: s.vista === 'guia' || s.vista === 'ruta' ? 'alcance' : s.vista,
+                  vista: ['guia', 'ruta', 'inicio'].includes(s.vista) ? 'alcance' : s.vista,
                 }))
               }}
             >
@@ -881,11 +911,14 @@ export default function App() {
           </button>
         </div>
         <div className="vistas">
-          {fueraDeCaso && (
+          {(enGuia || enRuta) && (
             <button type="button" className="enlace" onClick={() => irA('alcance')}>
               Volver al caso
             </button>
           )}
+          <button type="button" className={`enlace ${enInicio ? 'activo' : ''}`} onClick={() => irA('inicio')}>
+            Inicio
+          </button>
           <button type="button" className={`enlace ${enRuta ? 'activo' : ''}`} onClick={() => irA('ruta')}>
             Mi ruta
           </button>
@@ -907,7 +940,10 @@ export default function App() {
                   onClick={() => irA(p.id)}
                 >
                   <span className="paso-numero">{i + 1}</span>
-                  <span className="paso-nombre">{p.nombre}</span>
+                  <span className="paso-nombre">
+                    {p.nombre}
+                    <small>{p.corto}</small>
+                  </span>
                   {evaluacion.pasos[p.id] && (
                     <span className="paso-estado listo">
                       <span aria-hidden="true">✓</span>
@@ -925,7 +961,20 @@ export default function App() {
       )}
 
       <main>
-        {enGuia ? (
+        {enInicio ? (
+          <div className="hoja" key="inicio">
+            <Inicio
+              espacio={estado.espacio}
+              perfil={perfilEnTexto(estado.ruta)}
+              casos={estado.casos}
+              onArmado={(b) => casoArmado(b)}
+              onEjemplo={verEjemplo}
+              onVacio={crearCaso}
+              onRuta={() => irA('ruta')}
+              onAbrir={abrirCaso}
+            />
+          </div>
+        ) : enGuia ? (
           <div className="hoja" key="guia">
             <Guia onVolver={() => irA('alcance')} />
           </div>
@@ -956,6 +1005,36 @@ export default function App() {
               Etapa {indice + 1} de {PASOS.length} · {paso.nombre}
             </p>
             <h1>{paso.pregunta}</h1>
+            <div className="que-haces">
+              <p>{paso.accion}</p>
+              <button type="button" className="boton secundario ayuda-ia" onClick={() => pedirAyuda(paso.ayuda)}>
+                <span aria-hidden="true">✦</span> Pedir ayuda al asistente
+              </button>
+            </div>
+
+            {esEjemplo && (
+              <p className="aviso">
+                <strong>Este es un ejemplo ya resuelto.</strong> Recórrelo con los pasos de arriba para ver
+                cómo funciona.{' '}
+                <button type="button" className="quitar" onClick={() => irA('inicio')}>
+                  Empezar con un trabajo mío
+                </button>
+              </p>
+            )}
+            {caso.armado && paso.id === 'alcance' && (
+              <p className="aviso">
+                <strong>El asistente armó este borrador.</strong> Léelo y corrige lo que no calce con tu
+                trabajo: tú decides. El pedido completo está en el paso 2.
+              </p>
+            )}
+            {sinEmpezar && !esEjemplo && paso.id === 'alcance' && (
+              <Armar
+                compacto
+                espacio={estado.espacio}
+                perfil={perfilEnTexto(estado.ruta)}
+                onListo={(b) => casoArmado(b, true)}
+              />
+            )}
 
             {paso.id === 'alcance' && <Alcance {...propsPaso} />}
             {paso.id === 'encargo' && <Encargo {...propsPaso} />}
@@ -981,7 +1060,7 @@ export default function App() {
               )}
               {indice < PASOS.length - 1 && (
                 <button type="button" className="boton" onClick={() => irA(PASOS[indice + 1].id)}>
-                  {PASOS[indice + 1].nombre} →
+                  Siguiente: {PASOS[indice + 1].nombre} →
                 </button>
               )}
             </div>
@@ -1026,6 +1105,9 @@ export default function App() {
         vista={estado.vista}
         espacio={estado.espacio}
         perfil={perfilEnTexto(estado.ruta)}
+        abierto={asistenteAbierto}
+        setAbierto={setAsistenteAbierto}
+        pedido={pedido}
       />
     </div>
   )

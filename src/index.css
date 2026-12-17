@@ -1980,3 +1980,180 @@ h1 {
     font-size: 0.72rem;
   }
 }
+
+/* ——— Inicio, ayuda del asistente y pasos en palabras simples ——— */
+
+.entrada {
+  max-width: 60ch;
+  margin: -20px 0 32px;
+  color: var(--gris);
+  font-size: 1.1rem;
+}
+
+.armar {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 28px;
+  padding: 24px;
+  background: var(--acento-suave);
+  border: 1px solid rgba(47, 93, 80, 0.25);
+  border-radius: 14px;
+}
+
+.armar label {
+  display: grid;
+  gap: 6px;
+}
+
+.armar-titulo {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.armar.compacto .armar-titulo {
+  font-size: 1.05rem;
+}
+
+.chispa {
+  color: var(--acento);
+}
+
+.armar textarea {
+  width: 100%;
+  margin-top: 6px;
+  background: var(--hoja);
+}
+
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ideas .sugerencia {
+  width: auto;
+  background: var(--hoja);
+}
+
+.armar-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.armar-pie p {
+  margin: 0;
+}
+
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 36px;
+}
+
+.opcion {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  text-align: left;
+  background: var(--hoja);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.opcion:hover {
+  border-color: var(--acento);
+  transform: translateY(-2px);
+}
+
+.opcion span {
+  color: var(--gris);
+  font-size: 0.92rem;
+}
+
+.como,
+.mis-casos {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.como li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.que-haces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: -24px 0 28px;
+}
+
+.que-haces p {
+  flex: 1 1 320px;
+  margin: 0;
+  color: var(--gris);
+  font-size: 1.05rem;
+}
+
+.ayuda-ia span {
+  color: var(--acento);
+}
+
+.aviso {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  background: var(--duda-suave);
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.opcional {
+  margin-top: 8px;
+  padding: 14px 18px;
+  border: 1px dashed var(--linea);
+  border-radius: 12px;
+}
+
+.opcional summary {
+  color: var(--gris);
+  cursor: pointer;
+}
+
+.opcional[open] summary {
+  margin-bottom: 16px;
+}
+
+p.campo-etiqueta {
+  margin: 0 0 6px;
+}
+
+.paso-nombre small {
+  display: block;
+  color: var(--gris);
+  font-family: var(--sans);
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+@media (max-width: 760px) {
+  .opciones {
+    grid-template-columns: 1fr;
+  }
+
+  .paso-nombre small {
+    display: none;
+  }
+}

@@ -7,6 +7,7 @@ const SUGERENCIAS = {
   control: ['¿Qué debería comprobar primero?', '¿Qué hago con un dato sin confirmar?'],
   firma: ['¿Qué debería declarar sobre el uso de IA?', '¿Qué significa responder por el resultado?'],
   cierre: ['¿Qué lección me deja este caso?', '¿Cómo convierto este encargo en plantilla?'],
+  inicio: ['¿Para qué sirve esta herramienta?', '¿Qué trabajo me conviene practicar primero?'],
   guia: ['Explícame el ciclo del encargo con un ejemplo', '¿En qué se diferencian los tres tipos de encargo?'],
   ruta: ['¿Por dónde me conviene empezar?', '¿Qué tareas de mi trabajo no debería encargar?'],
 }
@@ -45,14 +46,14 @@ function contextoDe(caso, vista) {
   ].join('\n')
 }
 
-export default function Asistente({ caso, vista, espacio, perfil }) {
-  const [abierto, setAbierto] = useState(false)
+export default function Asistente({ caso, vista, espacio, perfil, abierto, setAbierto, pedido }) {
   const [mensajes, setMensajes] = useState([])
   const [texto, setTexto] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
   const finRef = useRef(null)
   const entradaRef = useRef(null)
+  const atendido = useRef(pedido.n)
 
   useEffect(() => {
     finRef.current?.scrollIntoView({ block: 'end' })
@@ -64,7 +65,15 @@ export default function Asistente({ caso, vista, espacio, perfil }) {
     const alTeclear = (e) => e.key === 'Escape' && setAbierto(false)
     window.addEventListener('keydown', alTeclear)
     return () => window.removeEventListener('keydown', alTeclear)
-  }, [abierto])
+  }, [abierto, setAbierto])
+
+  // Una pregunta pedida desde la pantalla («Pedir ayuda con este paso») se envía sola.
+  useEffect(() => {
+    if (pedido.n === atendido.current) return
+    atendido.current = pedido.n
+    preguntar(pedido.texto)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido])
 
   async function preguntar(pregunta) {
     const contenido = pregunta.trim()
@@ -112,15 +121,15 @@ export default function Asistente({ caso, vista, espacio, perfil }) {
         onClick={() => setAbierto(true)}
         aria-expanded={abierto}
       >
-        <span aria-hidden="true">?</span> Preguntar
+        <span aria-hidden="true">✦</span> Asistente IA
       </button>
 
       {abierto && <div className="asistente-velo" onClick={() => setAbierto(false)} />}
       <aside className={`asistente ${abierto ? 'abierto' : ''}`} aria-label="Asistente" aria-hidden={!abierto}>
         <header>
           <div>
-            <h2>Asistente</h2>
-            <p>Pregunta sobre el método o sobre este caso.</p>
+            <h2>Asistente IA</h2>
+            <p>Conoce el caso que tienes abierto. Pídele que lo revise o pregúntale lo que quieras.</p>
           </div>
           <button type="button" className="quitar" onClick={() => setAbierto(false)}>
             Cerrar
