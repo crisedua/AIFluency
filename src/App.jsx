@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
+import Logo from './Logo.jsx'
 import Asistente from './Asistente.jsx'
 import Guia from './Guia.jsx'
 import Practica from './Practica.jsx'
 import Ruta from './Ruta.jsx'
 import { perfilEnTexto } from './cv.js'
 
-const PRODUCTO = 'Con mi firma'
+const PRODUCTO = 'Ruta IA'
 const CLAVE = 'con-mi-firma:v2'
 const CLAVE_ANTERIOR = 'cuatro-d:v1'
 const MOMENTOS = ['Entiende', 'Pide', 'Revisa', 'Tu evaluación']
@@ -139,7 +140,10 @@ export default function App() {
     <div className="pagina">
       <header className="cabecera">
         <button type="button" className="marca" onClick={() => irA('plan')}>
-          {PRODUCTO}
+          <Logo />
+          <span>
+            Ruta <em>IA</em>
+          </span>
         </button>
         <div className="vistas">
           <button type="button" className={`enlace ${!enGuia ? 'activo' : ''}`} onClick={() => irA('plan')}>

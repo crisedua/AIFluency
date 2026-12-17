@@ -1,4 +1,4 @@
-# Con mi firma
+# Ruta IA
 
 Herramienta en español para descubrir qué habilidades de IA pide el trabajo que buscas y practicarlas.
 
