@@ -28,6 +28,20 @@ async function llamar(espacio, cuerpo) {
   return datos
 }
 
+// Las cuatro cosas que necesita cualquier pedido a una IA, para quien nunca ha escrito uno.
+const PARTES = [
+  { nombre: '1. Qué necesitas', pregunta: '¿Qué quieres que la IA haga y cómo debe entregarlo (extensión, formato, tono)?', inicio: 'Necesito que redactes…' },
+  { nombre: '2. Para quién es', pregunta: '¿Quién lo va a leer y para qué lo va a usar?', inicio: 'Es para…, que lo usará para…' },
+  { nombre: '3. Con qué información', pregunta: 'Copia aquí los datos de tu material que la IA puede usar. Deja fuera lo que no deberías compartir.', inicio: 'Usa solo esta información: …' },
+  { nombre: '4. Qué hacer si falta algo', pregunta: '¿Qué debe hacer si le falta un dato o no está segura?', inicio: 'Si falta un dato, no lo inventes: …' },
+]
+
+const EJEMPLO = `Necesito que redactes un correo de media página para avisar a un cliente que su pedido se atrasa.
+Es para la encargada de compras del cliente, que debe reprogramar su recepción.
+Usa solo esta información: el pedido 118 salía el lunes 4 y ahora sale el jueves 7; el motivo es una falla del transporte.
+No incluyas precios ni nombres de otros clientes.
+Si falta un dato, no lo inventes: márcalo con [falta] para que yo lo complete.`
+
 function Copiar({ texto, etiqueta = 'Copiar' }) {
   const [hecho, setHecho] = useState(false)
   return (
@@ -121,6 +135,13 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
 
   const ev = p.evaluacion
 
+  const conGuia = (p.modo ?? 'guia') === 'guia'
+  const partes = p.partes ?? []
+  function cambiarParte(i, valor) {
+    const nuevas = PARTES.map((_, j) => (j === i ? valor : (partes[j] ?? '')))
+    onCambiar({ partes: nuevas, pedido: nuevas.map((x) => x.trim()).filter(Boolean).join('\n') })
+  }
+
   return (
     <>
       <p className="migas">
@@ -212,20 +233,62 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
           </section>
           </div>
           <section className="bloque tarea">
-            <label className="campo">
-              <span className="campo-etiqueta">Tu tarea: {l.tarea}</span>
-              <span className="campo-ayuda">
-                Escríbelo como se lo escribirías a un chat de IA. No hay respuesta única: después verás qué
-                tan completo quedó.
-              </span>
-              <textarea
-                rows={8}
-                value={p.pedido ?? ''}
-                maxLength={3000}
-                placeholder="Escribe aquí tu pedido a la IA…"
-                onChange={(e) => onCambiar({ pedido: e.target.value })}
-              />
-            </label>
+            <p className="campo-etiqueta">Tu tarea: {l.tarea}</p>
+            <p className="campo-ayuda">
+              Un pedido a una IA es un mensaje como el que le escribirías a un colega nuevo: no conoce tu
+              trabajo, así que hay que decirle todo. No hay respuesta única.
+            </p>
+            <div className="vistas modo-pedido" role="tablist" aria-label="Cómo quieres escribir">
+              <button type="button" role="tab" aria-selected={conGuia} className={`enlace ${conGuia ? 'activo' : ''}`} onClick={() => onCambiar({ modo: 'guia' })}>
+                Paso a paso
+              </button>
+              <button type="button" role="tab" aria-selected={!conGuia} className={`enlace ${!conGuia ? 'activo' : ''}`} onClick={() => onCambiar({ modo: 'libre' })}>
+                Escribirlo de una vez
+              </button>
+            </div>
+            {conGuia ? (
+              <>
+                <ol className="partes">
+                  {PARTES.map((parte, i) => (
+                    <li key={parte.nombre}>
+                      <label className="campo">
+                        <span className="campo-etiqueta">{parte.nombre}</span>
+                        <span className="campo-ayuda">{parte.pregunta}</span>
+                        <textarea
+                          rows={2}
+                          value={partes[i] ?? ''}
+                          maxLength={700}
+                          placeholder={parte.inicio}
+                          onChange={(e) => cambiarParte(i, e.target.value)}
+                        />
+                      </label>
+                    </li>
+                  ))}
+                </ol>
+                {(p.pedido ?? '').trim() && (
+                  <>
+                    <p className="campo-etiqueta">Así queda tu pedido</p>
+                    <pre className="material">{p.pedido}</pre>
+                  </>
+                )}
+              </>
+            ) : (
+              <label className="campo">
+                <span className="solo-lector">Tu pedido</span>
+                <textarea
+                  rows={9}
+                  value={p.pedido ?? ''}
+                  maxLength={3000}
+                  placeholder="Escribe aquí tu pedido a la IA…"
+                  onChange={(e) => onCambiar({ pedido: e.target.value })}
+                />
+              </label>
+            )}
+            <details className="pistas">
+              <summary>Ver un ejemplo de pedido (de otra situación)</summary>
+              <pre className="material">{l.ejemplo || EJEMPLO}</pre>
+              <p className="campo-ayuda">Es para ver la forma. El tuyo tiene que hablar de tu situación y tu material.</p>
+            </details>
             <details className="pistas">
               <summary>Necesito una pista</summary>
               <ul>

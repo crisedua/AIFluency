@@ -3012,3 +3012,29 @@ h1 {
     margin-right: 168px;
   }
 }
+
+/* ——— Pedido paso a paso ——— */
+
+.modo-pedido {
+  margin: 14px 0 16px;
+}
+
+.partes {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partes .campo {
+  margin-bottom: 12px;
+}
+
+.partes textarea {
+  background: #fff;
+}
+
+.pistas .material {
+  background: #fff;
+}

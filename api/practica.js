@@ -18,6 +18,7 @@ Ahora preparas una práctica de unos 15 minutos para UNA habilidad de IA, ambien
   "escenario": "2 o 3 frases en segunda persona: una situación concreta y creíble de ese trabajo, con un entregable que hay que producir hoy",
   "material": "las notas con que cuenta la persona para hacer el entregable: entre 7 y 10 líneas cortas, cada una con un dato concreto (cifras, fechas, nombres de personas o sistemas ficticios pero creíbles)",
   "tarea": "una frase: qué pedido tiene que escribirle la persona a la IA",
+  "ejemplo": "un pedido completo y bien escrito de 4 a 6 frases para OTRA situación parecida del mismo trabajo (otro entregable y otros datos), que sirva de modelo a quien nunca le ha escrito un pedido así a una IA: dice qué necesita y en qué formato, para quién es, qué información usar y cuál no, y qué hacer si falta un dato",
   "pistas": ["3 pistas breves para escribir un buen pedido en esta situación, sin escribirlo por ella"],
   "criterios": ["4 condiciones observables que debe cumplir el pedido de la persona, relacionadas con la habilidad"]
 }
@@ -25,6 +26,7 @@ Reglas de la práctica:
 - En el material falta a propósito UN dato que el entregable necesita (por ejemplo, una fecha o un responsable). No lo señales.
 - Si la habilidad trata de cuidar datos o confidencialidad, incluye en el material UNA línea con un dato que no debería entregarse a una IA externa (por ejemplo, un dato personal o un monto de contrato) y que uno de los criterios lo considere.
 - Los criterios se pueden comprobar leyendo el pedido. Por ejemplo: "Dice para quién es el entregable y en qué formato", "Pide trabajar solo con el material entregado", "Pide marcar lo que falte en vez de inventarlo".
+- El "ejemplo" no puede servir para copiarlo en esta práctica: usa otro entregable y no menciones los datos del material.
 - Todo es ficticio: no uses nombres de empresas ni de personas reales.`
 
 const EJECUTAR = `Eres un asistente de IA genérico dentro de un ejercicio de capacitación en español. Una persona en práctica te escribe un pedido y te entrega su material. Tu respuesta se usará para que practique la revisión de lo que entrega una IA.
@@ -99,6 +101,7 @@ async function leccion(req, b) {
     escenario: texto(d.escenario, 700),
     material: texto(Array.isArray(d.material) ? d.material.join('\n') : d.material, 1800),
     tarea: texto(d.tarea, 300),
+    ejemplo: texto(d.ejemplo, 900),
     pistas: lista(d.pistas, 3, 250),
     criterios: lista(d.criterios, 4, 200),
   }
