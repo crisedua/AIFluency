@@ -8,6 +8,7 @@ export default function Guia({ onVolver }) {
         explicarlas con un ejemplo propio.
       </p>
 
+      <div className="ancho tres">
       <section className="bloque">
         <h2>El recorrido</h2>
         <ol className="lista-pasos">
@@ -63,6 +64,7 @@ export default function Guia({ onVolver }) {
           </li>
         </ul>
       </section>
+      </div>
 
       <div className="avance">
         <button type="button" className="boton" onClick={onVolver}>

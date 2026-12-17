@@ -160,6 +160,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
         </section>
       ) : momento === 0 ? (
         <>
+          <div className="ancho">
           <section className="bloque">
             <h2>Qué vas a aprender</h2>
             <p className="grande">{l.explicacion}</p>
@@ -189,6 +190,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
               </li>
             </ol>
           </section>
+          </div>
           <div className="avance">
             <button type="button" className="boton" onClick={() => onCambiar({ momento: 1 })}>
               Empezar →
@@ -197,6 +199,8 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
         </>
       ) : momento === 1 ? (
         <>
+          <div className="ancho">
+          <div>
           <section className="bloque">
             <h2>La situación</h2>
             <p className="grande">{l.escenario}</p>
@@ -206,6 +210,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
             <p className="campo-ayuda">Es lo único que sabes. La IA solo verá esto y tu pedido.</p>
             <pre className="material">{l.material}</pre>
           </section>
+          </div>
           <section className="bloque tarea">
             <label className="campo">
               <span className="campo-etiqueta">Tu tarea: {l.tarea}</span>
@@ -233,6 +238,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
               </button>
             </details>
           </section>
+          </div>
           <div className="avance">
             <button type="button" className="boton secundario" onClick={() => onCambiar({ momento: 0 })}>
               ← Volver
@@ -297,6 +303,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
             <p>{NIVELES[ev.nivel][1]}</p>
           </section>
 
+          <div className="ancho">
           <section className="bloque">
             <h2>
               Tu pedido · {ev.criterios.filter((c) => c.logrado).length} de {ev.criterios.length}
@@ -331,7 +338,9 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
             </ul>
             <p>{ev.decision}</p>
           </section>
+          </div>
 
+          <div className="ancho">
           {ev.mejora && (
             <section className="bloque">
               <div className="fila-titulo">
@@ -353,6 +362,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
               <p className="campo-ayuda">Ajústala con tus palabras. Di siempre que fue un ejercicio de práctica.</p>
             </section>
           )}
+          </div>
 
           <div className="avance">
             <button

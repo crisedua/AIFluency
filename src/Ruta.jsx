@@ -53,7 +53,8 @@ function Subir({ espacio, onListo }) {
 
   const ocupado = estado !== ''
   return (
-    <>
+    <div className="ancho inicio">
+      <div>
       <p className="sobretitulo">Diagnóstico</p>
       <h1>Descubre qué habilidades de IA necesitas para conseguir el trabajo que buscas.</h1>
       <p className="bajada">
@@ -87,6 +88,8 @@ function Subir({ espacio, onListo }) {
         <li><span>3</span><div><strong>Practica y recibe evaluación</strong>15 minutos por habilidad, a tu ritmo.</div></li>
       </ol>
 
+      </div>
+      <div className="panel">
       <h2 className="empieza">Empieza aquí</h2>
 
       <label className="campo">
@@ -164,7 +167,8 @@ function Subir({ espacio, onListo }) {
         El texto se envía a un modelo de IA para analizarlo y no se guarda. En este navegador queda
         solo el resumen y el plan, que puedes corregir o borrar cuando quieras.
       </p>
-    </>
+      </div>
+    </div>
   )
 }
 
