@@ -1100,7 +1100,7 @@ export default function App() {
         </details>
       </footer>
       <Asistente
-        key={caso.id}
+        key={caso.id + (fueraDeCaso ? ':plan' : ':caso')}
         caso={caso}
         vista={estado.vista}
         espacio={estado.espacio}
