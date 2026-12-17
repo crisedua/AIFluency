@@ -2980,3 +2980,35 @@ h1 {
   background-clip: text;
   color: transparent;
 }
+
+/* ——— Cuenta ——— */
+
+.cuenta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.cuenta-nombre {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--gris);
+  font-size: 0.92rem;
+}
+
+.boton.google {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 0.92rem;
+}
+
+@media (min-width: 761px) {
+  .cuenta {
+    margin-right: 168px;
+  }
+}

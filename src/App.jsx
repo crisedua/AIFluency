@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Logo from './Logo.jsx'
+import { authClient, entrarConGoogle, guardarPlan, leerPlan, salir, sesionActual } from './auth.js'
 import Asistente from './Asistente.jsx'
 import Guia from './Guia.jsx'
 import Practica from './Practica.jsx'
@@ -66,6 +67,8 @@ export default function App() {
   const [estado, setEstado] = useState(cargar)
   const [asistenteAbierto, setAsistenteAbierto] = useState(false)
   const [pedido, setPedido] = useState({ texto: '', n: 0 })
+  const [usuario, setUsuario] = useState(null)
+  const sincronizado = useRef(false)
   const { ruta, vista } = estado
   const paso = vista === 'practica' ? ruta?.pasos?.[estado.activa] : null
   const enPractica = Boolean(paso)
@@ -79,6 +82,42 @@ export default function App() {
     }
   }, [estado])
 
+  // Sesión: al entrar con Google, el plan se guarda en la cuenta y vale el más reciente.
+  useEffect(() => {
+    let vigente = true
+    sesionActual().then(async (u) => {
+      if (!vigente || !u) return
+      setUsuario(u)
+      const remoto = await leerPlan()
+      if (!vigente || remoto === undefined) return
+      setEstado((e) => {
+        const local = e.guardado ?? 0
+        if (remoto?.ruta && (!e.ruta || remoto.guardado > local)) {
+          return { ...e, ruta: remoto.ruta, guardado: remoto.guardado, vista: 'plan' }
+        }
+        return e.ruta ? { ...e, guardado: local || Date.now() } : e
+      })
+      sincronizado.current = true
+    })
+    return () => {
+      vigente = false
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!usuario || !sincronizado.current) return
+    const espera = setTimeout(() => {
+      guardarPlan({ ruta: estado.ruta, guardado: estado.guardado })
+    }, 1200)
+    return () => clearTimeout(espera)
+  }, [usuario, estado.ruta, estado.guardado])
+
+  async function cerrarSesion() {
+    await salir()
+    sincronizado.current = false
+    setUsuario(null)
+  }
+
   const irA = (nueva, extra = {}) => {
     setEstado((e) => ({ ...e, ...extra, vista: nueva }))
     window.scrollTo({ top: 0 })
@@ -86,18 +125,19 @@ export default function App() {
 
   // Guarda el perfil y el plan que salieron del CV (o una corrección hecha a mano).
   function guardarRuta({ perfil, ruta: pasos }, correccion = false) {
-    setEstado((e) => ({ ...e, ruta: { perfil, pasos } }))
+    setEstado((e) => ({ ...e, ruta: { perfil, pasos }, guardado: Date.now() }))
     if (!correccion) window.scrollTo({ top: 0 })
   }
 
   function borrarRuta() {
     if (!window.confirm('¿Borrar tu plan y tus prácticas? No se puede deshacer.')) return
-    setEstado((e) => ({ ...e, ruta: null, vista: 'plan' }))
+    setEstado((e) => ({ ...e, ruta: null, guardado: Date.now(), vista: 'plan' }))
   }
 
   const cambiarPractica = (cambios) =>
     setEstado((e) => ({
       ...e,
+      guardado: Date.now(),
       ruta: {
         ...e.ruta,
         pasos: e.ruta.pasos.map((p, i) => (i === e.activa ? { ...p, practica: { ...p.practica, ...cambios } } : p)),
@@ -153,6 +193,30 @@ export default function App() {
             Cómo funciona
           </button>
         </div>
+        {authClient && (
+          <div className="cuenta">
+            {usuario ? (
+              <>
+                <span className="cuenta-nombre" title={usuario.email}>
+                  {usuario.nombre}
+                </span>
+                <button type="button" className="enlace" onClick={cerrarSesion}>
+                  Salir
+                </button>
+              </>
+            ) : (
+              <button type="button" className="boton secundario google" onClick={entrarConGoogle}>
+                <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
+                  <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.100 3.600l6.800-6.800C35.800 2.400 30.300 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.900 6.100C12.400 13.600 17.700 9.500 24 9.500z" />
+                  <path fill="#4285F4" d="M46.500 24.500c0-1.600-.1-3.100-.4-4.600H24v9.100h12.700c-.6 3-2.200 5.500-4.700 7.200l7.600 5.900c4.400-4.100 6.900-10.100 6.900-17.600z" />
+                  <path fill="#FBBC05" d="M10.500 28.700c-.5-1.500-.8-3.100-.8-4.700s.3-3.200.8-4.700l-7.900-6.100C.9 16.400 0 20.100 0 24s.9 7.600 2.600 10.800l7.900-6.100z" />
+                  <path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.600-5.900c-2.100 1.400-4.900 2.300-8.300 2.300-6.300 0-11.600-4.200-13.500-9.900l-7.900 6.100C6.500 42.600 14.600 48 24 48z" />
+                </svg>
+                Entrar con Google
+              </button>
+            )}
+          </div>
+        )}
       </header>
 
       <main>
@@ -178,6 +242,7 @@ export default function App() {
               onGuardar={guardarRuta}
               onPracticar={(i) => irA('practica', { activa: i })}
               onBorrar={borrarRuta}
+              conCuenta={Boolean(usuario)}
             />
           )}
         </div>
@@ -188,7 +253,8 @@ export default function App() {
         <details>
           <summary>Privacidad</summary>
           <p>
-            Tu plan y tus prácticas se guardan solo en este navegador, sin cuenta. El texto de tu CV, tus
+            Tu plan y tus prácticas se guardan en este navegador. Si entras con Google, también se
+            guardan en tu cuenta para que los abras en otro dispositivo. El texto de tu CV, tus
             pedidos y tus preguntas se envían a un modelo de IA para responder y no se guardan en
             nuestros servidores. No pegues datos confidenciales.
           </p>

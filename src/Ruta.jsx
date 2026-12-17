@@ -179,7 +179,7 @@ const ESTADO = {
   desarrollar: 'Por desarrollar',
 }
 
-export default function Ruta({ ruta, espacio, onGuardar, onPracticar, onBorrar }) {
+export default function Ruta({ ruta, espacio, onGuardar, onPracticar, onBorrar, conCuenta }) {
   if (!ruta) return <Subir espacio={espacio} onListo={onGuardar} />
 
   const { perfil, pasos } = ruta
@@ -275,7 +275,9 @@ export default function Ruta({ ruta, espacio, onGuardar, onPracticar, onBorrar }
       </details>
 
       <p className="nota-privacidad">
-        Tu plan se guarda solo en este navegador.{' '}
+        {conCuenta
+          ? 'Tu plan se guarda en tu cuenta de Google y en este navegador.'
+          : 'Tu plan se guarda solo en este navegador. Entra con Google (arriba) para abrirlo en otro dispositivo.'}{' '}
         <button type="button" className="quitar" onClick={onBorrar}>
           Borrar mi plan y empezar de nuevo
         </button>
