@@ -63,10 +63,12 @@ export function perfilEnTexto(ruta) {
   if (!ruta?.perfil) return ''
   const p = ruta.perfil
   return [
+    `Trabajo al que apunta: ${p.meta || 'no indicado'}`,
     `Rol: ${p.rol}`,
     `Sector: ${p.sector}`,
     `Experiencia: ${p.experiencia}`,
     `Estudios: ${p.estudios}`,
     `Tareas habituales: ${p.tareas.join('; ')}`,
+    `Habilidades de IA de su plan: ${(p.habilidades ?? []).map((h) => `${h.nombre} (${h.nivel === 'base' ? 'tiene base' : 'por desarrollar'})`).join('; ') || 'sin diagnóstico'}`,
   ].join('\n')
 }

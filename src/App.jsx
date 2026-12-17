@@ -18,7 +18,7 @@ import {
 } from './caso.js'
 import Asistente from './Asistente.jsx'
 import Guia from './Guia.jsx'
-import Inicio, { Armar } from './Inicio.jsx'
+import { Armar } from './Inicio.jsx'
 import Ruta from './Ruta.jsx'
 import { perfilEnTexto } from './cv.js'
 import { useSincro } from './sincro.js'
@@ -689,10 +689,11 @@ export default function App() {
   const evaluacion = evaluar(caso)
   const listos = PASOS.filter((p) => evaluacion.pasos[p.id]).length
   const enGuia = estado.vista === 'guia'
-  const enRuta = estado.vista === 'ruta'
-  const enInicio = estado.vista === 'inicio'
-  const fueraDeCaso = enGuia || enRuta || enInicio
+  const enRuta = estado.vista === 'ruta' || estado.vista === 'inicio'
+  const fueraDeCaso = enGuia || enRuta
   const esEjemplo = Boolean(caso.esEjemplo || caso.ejemplo)
+  const pasoDelPlan = estado.ruta?.pasos?.findIndex((p) => p.casoId === caso.id) ?? -1
+  const tienePropios = estado.casos.some((c) => !c.esEjemplo && !c.ejemplo)
   const sinEmpezar = !caso.delegar.objetivo.trim() && !caso.describir.producto.trim()
   const indice = Math.max(0, PASOS.findIndex((p) => p.id === estado.vista))
   const paso = PASOS[indice]
@@ -870,7 +871,7 @@ export default function App() {
         <button type="button" className="marca" onClick={() => irA('inicio')}>
           {PRODUCTO}
         </button>
-        <div className="casos">
+        <div className="casos" hidden={fueraDeCaso && !tienePropios}>
           <label>
             <span className="solo-lector">Caso</span>
             <select
@@ -911,16 +912,13 @@ export default function App() {
           </button>
         </div>
         <div className="vistas">
-          {(enGuia || enRuta) && (
+          {fueraDeCaso && tienePropios && (
             <button type="button" className="enlace" onClick={() => irA('alcance')}>
               Volver al caso
             </button>
           )}
-          <button type="button" className={`enlace ${enInicio ? 'activo' : ''}`} onClick={() => irA('inicio')}>
-            Inicio
-          </button>
           <button type="button" className={`enlace ${enRuta ? 'activo' : ''}`} onClick={() => irA('ruta')}>
-            Mi ruta
+            Mi plan
           </button>
           <button type="button" className={`enlace ${enGuia ? 'activo' : ''}`} onClick={() => irA('guia')}>
             Guía
@@ -961,20 +959,7 @@ export default function App() {
       )}
 
       <main>
-        {enInicio ? (
-          <div className="hoja" key="inicio">
-            <Inicio
-              espacio={estado.espacio}
-              perfil={perfilEnTexto(estado.ruta)}
-              casos={estado.casos}
-              onArmado={(b) => casoArmado(b)}
-              onEjemplo={verEjemplo}
-              onVacio={crearCaso}
-              onRuta={() => irA('ruta')}
-              onAbrir={abrirCaso}
-            />
-          </div>
-        ) : enGuia ? (
+        {enGuia ? (
           <div className="hoja" key="guia">
             <Guia onVolver={() => irA('alcance')} />
           </div>
@@ -988,10 +973,23 @@ export default function App() {
               onPracticar={practicar}
               onAbrir={abrirCaso}
               onBorrar={borrarRuta}
+              onEjemplo={verEjemplo}
             />
           </div>
         ) : (
           <div className="hoja" key={caso.id + paso.id}>
+            {pasoDelPlan >= 0 && (
+              <p className="de-plan">
+                <span>
+                  <strong>Práctica {pasoDelPlan + 1} de tu plan.</strong>{' '}
+                  {estado.ruta.pasos[pasoDelPlan].habilidad && `Habilidad: ${estado.ruta.pasos[pasoDelPlan].habilidad}. `}
+                  {estado.ruta.pasos[pasoDelPlan].portafolio && `Al terminar tendrás: ${estado.ruta.pasos[pasoDelPlan].portafolio}`}
+                </span>
+                <button type="button" className="quitar" onClick={() => irA('ruta')}>
+                  Volver a mi plan
+                </button>
+              </p>
+            )}
             <div className="titulo-caso">
               <input
                 type="text"
@@ -1006,7 +1004,9 @@ export default function App() {
             </p>
             <h1>{paso.pregunta}</h1>
             <div className="que-haces">
-              <p>{paso.accion}</p>
+              <p>
+                {paso.accion} <em>{paso.porque}</em>
+              </p>
               <button type="button" className="boton secundario ayuda-ia" onClick={() => pedirAyuda(paso.ayuda)}>
                 <span aria-hidden="true">✦</span> Pedir ayuda al asistente
               </button>
@@ -1014,10 +1014,10 @@ export default function App() {
 
             {esEjemplo && (
               <p className="aviso">
-                <strong>Este es un ejemplo ya resuelto.</strong> Recórrelo con los pasos de arriba para ver
-                cómo funciona.{' '}
-                <button type="button" className="quitar" onClick={() => irA('inicio')}>
-                  Empezar con un trabajo mío
+                <strong>Este es un ejemplo ya resuelto.</strong> Así se ve una práctica: avanza con
+                «Siguiente» y mira cómo se pide, se revisa y se firma un informe hecho con IA.{' '}
+                <button type="button" className="quitar" onClick={() => irA('ruta')}>
+                  Ver qué habilidades necesito yo
                 </button>
               </p>
             )}
@@ -1070,8 +1070,8 @@ export default function App() {
 
       <footer className="pie">
         <p>
-          {PRODUCTO} · Método del ciclo del encargo, de Eduardo Escalante. La persona decide,
-          comprueba y firma.
+          {PRODUCTO} · Habilidades de IA para el trabajo que buscas. Método del ciclo del encargo, de
+          Eduardo Escalante.
         </p>
         <details>
           <summary>

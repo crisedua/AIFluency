@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { ETAPAS } from './caso.js'
 
 const IDEAS = [
   'El informe semanal de avance de mi proyecto para la gerencia',
@@ -36,7 +35,7 @@ export function Armar({ espacio, perfil, onListo, compacto = false }) {
     <div className={`armar ${compacto ? 'compacto' : ''}`}>
       <label>
         <span className="armar-titulo">
-          <span className="chispa" aria-hidden="true">✦</span> ¿Qué trabajo quieres hacer con ayuda de una IA?
+          <span className="chispa" aria-hidden="true">✦</span> ¿Qué tarea quieres practicar?
         </span>
         <span className="campo-ayuda">
           Escríbelo en una frase. El asistente arma el caso y tú lo corriges.
@@ -65,64 +64,5 @@ export function Armar({ espacio, perfil, onListo, compacto = false }) {
         {error && <p className="asistente-error" role="alert">{error}</p>}
       </div>
     </div>
-  )
-}
-
-export default function Inicio({ espacio, perfil, casos, onArmado, onEjemplo, onVacio, onRuta, onAbrir }) {
-  const propios = casos.filter((c) => !c.esEjemplo && !c.ejemplo)
-  return (
-    <>
-      <p className="sobretitulo">Práctica guiada</p>
-      <h1>Pídele trabajo a la IA y revísalo antes de enviarlo con tu nombre.</h1>
-      <p className="entrada">
-        Aquí practicas con un trabajo tuyo, paso a paso. La IA redacta; tú decides, compruebas y firmas.
-      </p>
-
-      <Armar espacio={espacio} perfil={perfil} onListo={onArmado} />
-
-      <div className="opciones">
-        <button type="button" className="opcion" onClick={onEjemplo}>
-          <strong>Ver un ejemplo resuelto</strong>
-          <span>Un informe semanal, de principio a fin. Toma 3 minutos.</span>
-        </button>
-        <button type="button" className="opcion" onClick={onRuta}>
-          <strong>Subir mi CV</strong>
-          <span>El asistente lo lee y te propone 5 prácticas de tu propio trabajo.</span>
-        </button>
-        <button type="button" className="opcion" onClick={onVacio}>
-          <strong>Empezar en blanco</strong>
-          <span>Llenas tú cada paso, sin borrador del asistente.</span>
-        </button>
-      </div>
-
-      {propios.length > 0 && (
-        <section className="bloque">
-          <h2>Tus casos</h2>
-          <ul className="mis-casos">
-            {propios.map((c) => (
-              <li key={c.id}>
-                <button type="button" className="enlace" onClick={() => onAbrir(c.id)}>
-                  {c.titulo || 'Caso sin título'}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="bloque">
-        <h2>Cómo funciona</h2>
-        <ol className="como">
-          {ETAPAS.map((e, i) => (
-            <li key={e.id}>
-              <span className="paso-numero">{i + 1}</span>
-              <span>
-                <strong>{e.nombre}.</strong> {e.accion}
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </>
   )
 }

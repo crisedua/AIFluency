@@ -9,6 +9,7 @@ const nuevoId = () =>
 export const ETAPAS = [
   {
     id: 'alcance',
+    porque: 'Decidir qué pedirle a una IA, y qué no, es la primera señal de que sabes trabajar con ella.',
     nombre: 'Alcance',
     corto: 'Qué necesitas',
     pregunta: '¿Qué necesitas tener listo?',
@@ -17,6 +18,7 @@ export const ETAPAS = [
   },
   {
     id: 'encargo',
+    porque: 'Un pedido claro, con condiciones para aceptarlo, es lo que separa usar una IA de saber usarla.',
     nombre: 'Encargo',
     corto: 'Qué le pides',
     pregunta: '¿Qué le vas a pedir a la IA?',
@@ -25,6 +27,7 @@ export const ETAPAS = [
   },
   {
     id: 'control',
+    porque: 'Aquí demuestras criterio: encuentras lo que la IA inventó antes de que lo vea otra persona.',
     nombre: 'Control',
     corto: 'Qué revisas',
     pregunta: '¿Lo que te devolvió es cierto?',
@@ -33,6 +36,7 @@ export const ETAPAS = [
   },
   {
     id: 'firma',
+    porque: 'Respondes por el trabajo con tu nombre. Eso es lo que quien te contrata necesita saber de ti.',
     nombre: 'Firma',
     corto: 'Si lo envías',
     pregunta: '¿Lo envías con tu nombre?',
@@ -41,6 +45,7 @@ export const ETAPAS = [
   },
   {
     id: 'cierre',
+    porque: 'Sales con una ficha que resume lo que hiciste, lista para tu CV o para contarla en una entrevista.',
     nombre: 'Cierre',
     corto: 'Qué aprendes',
     pregunta: '¿Qué te llevas para la próxima vez?',
