@@ -36,6 +36,50 @@ const PARTES = [
   { nombre: '4. Qué hacer si falta algo', pregunta: '¿Qué debe hacer si le falta un dato o no está segura?', inicio: 'Si falta un dato, no lo inventes: …' },
 ]
 
+// Ejemplos generales, para cuando la práctica no trae sugerencias propias.
+const SUGERENCIAS = [
+  ['Necesito que redactes un resumen de una página, en tono formal y con subtítulos.', 'Necesito una tabla con una fila por tema y una columna de comentarios.'],
+  ['Es para mi jefatura, que lo usará para decidir los próximos pasos.', 'Es para el equipo, que lo usará como pauta de trabajo cada semana.'],
+  ['Usa solo esta información: …', 'Trabaja únicamente con estos datos y no agregues otros: …'],
+  ['Si falta un dato, no lo inventes: márcalo con [falta].', 'Si no estás segura de algo, dímelo al final en una lista de dudas.'],
+]
+
+// Las tres miradas para revisar lo que entrega una IA.
+const REVISIONES = [
+  {
+    nombre: '1. Cifras, fechas y nombres',
+    pregunta: 'Compara cada número, fecha y nombre de la respuesta con tu material. ¿Alguno es distinto?',
+    inicio: 'La respuesta dice «…», pero mi material dice «…».',
+    sugerencias: ['La respuesta dice «…», pero mi material dice «…».', 'Revisé cifras, fechas y nombres y coinciden con mi material.'],
+  },
+  {
+    nombre: '2. Cosas que no estaban',
+    pregunta: 'Lee cada frase y pregúntate: ¿esto sale de mi material? ¿Hay algo que la IA agregó por su cuenta?',
+    inicio: 'La frase «…» no aparece en mi material.',
+    sugerencias: ['La frase «…» no aparece en mi material.', 'Todo lo que afirma está en mi material.'],
+  },
+  {
+    nombre: '3. Lo que pediste',
+    pregunta: '¿Hizo lo que pediste (formato, extensión, lo que debía dejar fuera)?',
+    inicio: 'Pedí … y entregó …',
+    sugerencias: ['Cumple lo que pedí.', 'Pedí … y entregó …', 'Incluyó un dato que no debía compartir: …'],
+  },
+]
+
+function Sugerencias({ opciones, onUsar }) {
+  if (!opciones?.length) return null
+  return (
+    <div className="sugerencias">
+      <span>Ejemplos (toca uno y ajústalo):</span>
+      {opciones.map((x) => (
+        <button key={x} type="button" onClick={() => onUsar(x)}>
+          {x}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 const EJEMPLO = `Necesito que redactes un correo de media página para avisar a un cliente que su pedido se atrasa.
 Es para la encargada de compras del cliente, que debe reprogramar su recepción.
 Usa solo esta información: el pedido 118 salía el lunes 4 y ahora sale el jueves 7; el motivo es una falla del transporte.
@@ -112,7 +156,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
   const enviar = () =>
     hacer('ejecutar', async () => {
       const r = await llamar(espacio, { accion: 'ejecutar', escenario: l.escenario, material: l.material, pedido: p.pedido })
-      onCambiar({ ...r, hallazgos: '', decision: '', evaluacion: null, momento: 2 })
+      onCambiar({ ...r, hallazgos: '', revisiones: [], decision: '', evaluacion: null, momento: 2 })
     })
 
   const evaluar = () =>
@@ -137,6 +181,20 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
 
   const conGuia = (p.modo ?? 'guia') === 'guia'
   const partes = p.partes ?? []
+  const sugerencias = l?.sugerencias?.length === PARTES.length ? l.sugerencias : SUGERENCIAS
+  const revisionGuiada = (p.modoRevision ?? 'guia') === 'guia'
+  const revisiones = p.revisiones ?? []
+  function cambiarRevision(i, valor) {
+    const nuevas = REVISIONES.map((_, j) => (j === i ? valor : (revisiones[j] ?? '')))
+    onCambiar({
+      revisiones: nuevas,
+      hallazgos: nuevas
+        .map((x, j) => (x.trim() ? `${REVISIONES[j].nombre.slice(3)}: ${x.trim()}` : ''))
+        .filter(Boolean)
+        .join('\n'),
+    })
+  }
+  const sumar = (actual, texto) => (actual?.trim() ? `${actual.trim()} ${texto}` : texto)
   function cambiarParte(i, valor) {
     const nuevas = PARTES.map((_, j) => (j === i ? valor : (partes[j] ?? '')))
     onCambiar({ partes: nuevas, pedido: nuevas.map((x) => x.trim()).filter(Boolean).join('\n') })
@@ -262,6 +320,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
                           onChange={(e) => cambiarParte(i, e.target.value)}
                         />
                       </label>
+                      <Sugerencias opciones={sugerencias[i]} onUsar={(x) => cambiarParte(i, sumar(partes[i], x))} />
                     </li>
                   ))}
                 </ol>
@@ -328,17 +387,50 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
             </section>
           </div>
           <section className="bloque tarea">
-            <label className="campo">
-              <span className="campo-etiqueta">1. ¿Qué errores o problemas encontraste?</span>
-              <span className="campo-ayuda">Di cuál es el dato y por qué está mal. Si no encontraste ninguno, dilo.</span>
-              <textarea
-                rows={4}
-                value={p.hallazgos ?? ''}
-                maxLength={2000}
-                placeholder="Por ejemplo: dice 12 de marzo, pero en mis notas la fecha es 21 de marzo."
-                onChange={(e) => onCambiar({ hallazgos: e.target.value })}
-              />
-            </label>
+            <p className="campo-etiqueta">1. ¿Qué errores o problemas encontraste?</p>
+            <p className="campo-ayuda">
+              Revisar es comparar, no releer: pon la respuesta al lado de tu material y recórrela con estas
+              tres miradas. Si en una no encuentras nada, dilo.
+            </p>
+            <div className="vistas modo-pedido" role="tablist" aria-label="Cómo quieres revisar">
+              <button type="button" role="tab" aria-selected={revisionGuiada} className={`enlace ${revisionGuiada ? 'activo' : ''}`} onClick={() => onCambiar({ modoRevision: 'guia' })}>
+                Paso a paso
+              </button>
+              <button type="button" role="tab" aria-selected={!revisionGuiada} className={`enlace ${!revisionGuiada ? 'activo' : ''}`} onClick={() => onCambiar({ modoRevision: 'libre' })}>
+                Escribirlo de una vez
+              </button>
+            </div>
+            {revisionGuiada ? (
+              <ol className="partes tres">
+                {REVISIONES.map((r, i) => (
+                  <li key={r.nombre}>
+                    <label className="campo">
+                      <span className="campo-etiqueta">{r.nombre}</span>
+                      <span className="campo-ayuda">{r.pregunta}</span>
+                      <textarea
+                        rows={3}
+                        value={revisiones[i] ?? ''}
+                        maxLength={600}
+                        placeholder={r.inicio}
+                        onChange={(e) => cambiarRevision(i, e.target.value)}
+                      />
+                    </label>
+                    <Sugerencias opciones={r.sugerencias} onUsar={(x) => cambiarRevision(i, sumar(revisiones[i], x))} />
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <label className="campo">
+                <span className="solo-lector">Lo que encontraste</span>
+                <textarea
+                  rows={4}
+                  value={p.hallazgos ?? ''}
+                  maxLength={2000}
+                  placeholder="Por ejemplo: dice 12 de marzo, pero en mis notas la fecha es 21 de marzo."
+                  onChange={(e) => onCambiar({ hallazgos: e.target.value })}
+                />
+              </label>
+            )}
             <p className="campo-etiqueta">2. ¿La enviarías con tu nombre?</p>
             <div className="modos" role="radiogroup" aria-label="¿La enviarías con tu nombre?">
               {DECISIONES.map(([id, nombre]) => (
@@ -431,7 +523,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
             <button
               type="button"
               className="boton secundario"
-              onClick={() => onCambiar({ momento: 1, respuesta: '', errores: [], hallazgos: '', decision: '', evaluacion: null })}
+              onClick={() => onCambiar({ momento: 1, respuesta: '', errores: [], hallazgos: '', revisiones: [], decision: '', evaluacion: null })}
             >
               Intentar de nuevo
             </button>

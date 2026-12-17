@@ -3038,3 +3038,45 @@ h1 {
 .pistas .material {
   background: #fff;
 }
+
+/* ——— Ejemplos para tocar ——— */
+
+.sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -4px 0 16px;
+  color: var(--gris);
+  font-size: 0.8rem;
+}
+
+.sugerencias span {
+  flex-basis: 100%;
+}
+
+.sugerencias button {
+  padding: 5px 11px;
+  background: #fff;
+  border: 1px solid #d3cff7;
+  border-radius: 999px;
+  color: var(--acento-fuerte);
+  font-size: 0.82rem;
+  text-align: left;
+  line-height: 1.35;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.sugerencias button:hover {
+  background: var(--acento-suave);
+  border-color: var(--acento);
+  transform: translateY(-1px);
+}
+
+@media (min-width: 1100px) {
+  .partes.tres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 28px;
+    align-items: start;
+  }
+}
