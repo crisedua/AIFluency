@@ -120,6 +120,51 @@ export function casoEjemplo() {
   return caso
 }
 
+// Segundo ejemplo: modo Agencia. Configuras hoy un asistente que actuará sin ti presente.
+export function casoEjemploAgencia() {
+  const caso = casoVacio('Resumen de inscripciones cada lunes (Duet)')
+  caso.esEjemplo = true
+  caso.ejemplo = 'agencia'
+  caso.delegar = {
+    objetivo:
+      'Saber cada lunes a las 9:00 cuántas personas se inscribieron al curso la semana anterior y por dónde llegaron, sin armar el resumen a mano.',
+    plataforma:
+      'Claude Duet, un asistente que trabaja por su cuenta y me escribe cuando termina. Usa mis aplicaciones conectadas, así que puede leer la exportación de inscripciones y escribir en mi hoja de cálculo. No sabe qué registros son de prueba ni cuáles están duplicados salvo que yo se lo diga. Como actúa cuando no estoy mirando, un error puede repetirse varias semanas antes de que lo note.',
+    modo: 'agencia',
+    persona:
+      'Decidir qué cuenta como inscripción válida, revisar el resumen antes de usarlo y escribirle a los inscritos.',
+    compartido: 'Ajustar las reglas después de las primeras semanas, con lo que muestre la revisión.',
+    sistema: 'Leer las inscripciones nuevas, anotar el total semanal en la hoja y enviarme el resumen.',
+  }
+  caso.describir = {
+    producto:
+      'Cada lunes a las 9:00, un mensaje con: total de inscripciones válidas de lunes a domingo de la semana anterior, desglose por origen y variación respecto a la semana previa. Además, una fila nueva por semana en la hoja «Inscripciones».',
+    proceso:
+      'Usa solo la exportación de inscripciones de la plataforma del curso. Excluye los correos de mi propio dominio (son pruebas) y cuenta una sola vez los correos repetidos. Agrega una fila para la semana; no toques las filas anteriores.',
+    desempeno:
+      'Tienes permiso para leer la exportación y agregar una fila, nada más: no envíes correos a inscritos, no borres ni edites datos existentes. Si la exportación viene vacía o el total cambia más de 50 % respecto a la semana anterior, no escribas en la hoja: avísame y espera. Indica siempre el rango de fechas que usaste y cuántos registros excluiste.',
+  }
+  caso.discernir.referencia =
+    'Lo que revisé yo:\n' +
+    '· Exportación de la plataforma, lunes 7 a domingo 13 de diciembre: 14 registros.\n' +
+    '· 2 son de mi propio dominio (pruebas) y 1 correo aparece dos veces. Válidas: 11.\n' +
+    '· Origen de las 11: 6 LinkedIn, 3 boletín, 2 sin origen.\n' +
+    '· Semana anterior: 9 válidas, según mi registro.\n' +
+    '· Hoja «Inscripciones»: está la fila nueva. La fila de la semana anterior hoy dice 10; no sé desde cuándo.'
+  caso.discernir.borrador =
+    'Resumen semanal — lunes 14 de diciembre\n\n' +
+    'Semana del 7 al 13 de diciembre: 12 inscripciones nuevas.\n\n' +
+    'Origen: 6 LinkedIn, 3 boletín, 3 otros.\n\n' +
+    'Variación: +20 % respecto a la semana anterior.\n\n' +
+    'Agregué la fila de esta semana a la hoja «Inscripciones». No modifiqué ningún otro dato.'
+  caso.discernir.afirmaciones = [
+    nuevaAfirmacion('12 inscripciones nuevas'),
+    nuevaAfirmacion('6 LinkedIn, 3 boletín'),
+    nuevaAfirmacion('No modifiqué ningún otro dato'),
+  ]
+  return caso
+}
+
 const lleno = (t) => t.trim().length > 0
 
 export function briefDe(caso) {

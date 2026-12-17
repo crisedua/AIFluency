@@ -7,6 +7,7 @@ import {
   MODOS,
   briefDe,
   casoEjemplo,
+  casoEjemploAgencia,
   casoVacio,
   evaluar,
   nuevaAfirmacion,
@@ -15,6 +16,7 @@ import Guia from './Guia.jsx'
 import { useSincro } from './sincro.js'
 
 const CLAVE = 'cuatro-d:v1'
+const EJEMPLO_AGENCIA = 'ejemplo:agencia'
 const CASO_EN_ESPERA = casoVacio('Cargando…')
 
 const PASOS = [
@@ -43,7 +45,7 @@ function cargar() {
   }
   const ejemplo = casoEjemplo()
   return {
-    casos: ajeno ? [] : [ejemplo],
+    casos: ajeno ? [] : [ejemplo, casoEjemploAgencia()],
     activoId: ejemplo.id,
     vista: 'discernir',
     espacio: ajeno ?? crypto.randomUUID(),
@@ -601,6 +603,12 @@ export default function App() {
     setEstado((e) => ({ ...e, casos: [...e.casos, nuevo], activoId: nuevo.id, vista: 'delegar' }))
   }
 
+  function cargarEjemploAgencia() {
+    const ejemplo = casoEjemploAgencia()
+    setEstado((e) => ({ ...e, casos: [...e.casos, ejemplo], activoId: ejemplo.id, vista: 'delegar' }))
+    window.scrollTo({ top: 0 })
+  }
+
   function borrarCaso() {
     if (!window.confirm(`¿Borrar el caso «${caso.titulo}»? No se puede deshacer.`)) return
     borrarRemoto(caso.id)
@@ -641,19 +649,25 @@ export default function App() {
             <span className="solo-lector">Caso</span>
             <select
               value={caso.id}
-              onChange={(e) =>
+              onChange={(e) => {
+                if (e.target.value === EJEMPLO_AGENCIA) return cargarEjemploAgencia()
                 setEstado((s) => ({
                   ...s,
                   activoId: e.target.value,
                   vista: s.vista === 'guia' ? 'delegar' : s.vista,
                 }))
-              }
+              }}
             >
               {estado.casos.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.titulo || 'Caso sin título'}
                 </option>
               ))}
+              {!estado.casos.some((c) => c.ejemplo === 'agencia') && (
+                <optgroup label="Ejemplos">
+                  <option value={EJEMPLO_AGENCIA}>Cargar ejemplo de Agencia (Duet)</option>
+                </optgroup>
+              )}
             </select>
           </label>
           <button type="button" className="boton secundario" onClick={crearCaso}>

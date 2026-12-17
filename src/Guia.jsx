@@ -89,6 +89,12 @@ export default function Guia({ onVolver }) {
         ))}
       </div>
 
+      <p>
+        En Agencia el sistema actúa cuando no estás mirando, así que el encargo tiene que decir qué
+        puede tocar, cuándo debe detenerse y cómo te avisa. El caso de ejemplo «Resumen de
+        inscripciones cada lunes» muestra ese modo con un asistente que trabaja por su cuenta.
+      </p>
+
       <h2>El ciclo descripción–discernimiento</h2>
       <p>
         Casi nunca sale bien a la primera, y eso es normal. El trabajo es un ciclo corto que se
