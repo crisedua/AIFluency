@@ -36,12 +36,13 @@ const PARTES = [
   { nombre: '4. Qué hacer si falta algo', pregunta: '¿Qué debe hacer si le falta un dato o no está segura?', inicio: 'Si falta un dato, no lo inventes: …' },
 ]
 
-// Ejemplos generales, para cuando la práctica no trae sugerencias propias.
+// Formas de frase con espacios en blanco: muestran cómo se escribe cada parte
+// sin escribirla por la persona.
 const SUGERENCIAS = [
-  ['Necesito que redactes un resumen de una página, en tono formal y con subtítulos.', 'Necesito una tabla con una fila por tema y una columna de comentarios.'],
-  ['Es para mi jefatura, que lo usará para decidir los próximos pasos.', 'Es para el equipo, que lo usará como pauta de trabajo cada semana.'],
+  ['Necesito que redactes … de … (extensión), en tono ….', 'Necesito una tabla con … y una columna de ….', 'Entrégalo en formato …, con ….'],
+  ['Es para …, que lo usará para ….', 'Lo va a leer …, que sabe poco de … y necesita ….'],
   ['Usa solo esta información: …', 'Trabaja únicamente con estos datos y no agregues otros: …'],
-  ['Si falta un dato, no lo inventes: márcalo con [falta].', 'Si no estás segura de algo, dímelo al final en una lista de dudas.'],
+  ['Si falta un dato, no lo inventes: ….', 'Si no estás segura de algo, ….'],
 ]
 
 // Las tres miradas para revisar lo que entrega una IA.
@@ -70,7 +71,7 @@ function Sugerencias({ opciones, onUsar }) {
   if (!opciones?.length) return null
   return (
     <div className="sugerencias">
-      <span>Ejemplos (toca uno y ajústalo):</span>
+      <span>Ejemplos (toca uno y completa los «…»):</span>
       {opciones.map((x) => (
         <button key={x} type="button" onClick={() => onUsar(x)}>
           {x}
@@ -181,7 +182,6 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
 
   const conGuia = (p.modo ?? 'guia') === 'guia'
   const partes = p.partes ?? []
-  const sugerencias = l?.sugerencias?.length === PARTES.length ? l.sugerencias : SUGERENCIAS
   const revisionGuiada = (p.modoRevision ?? 'guia') === 'guia'
   const revisiones = p.revisiones ?? []
   function cambiarRevision(i, valor) {
@@ -320,7 +320,7 @@ export default function Practica({ numero, total, paso, perfil, espacio, onCambi
                           onChange={(e) => cambiarParte(i, e.target.value)}
                         />
                       </label>
-                      <Sugerencias opciones={sugerencias[i]} onUsar={(x) => cambiarParte(i, sumar(partes[i], x))} />
+                      <Sugerencias opciones={SUGERENCIAS[i]} onUsar={(x) => cambiarParte(i, sumar(partes[i], x))} />
                     </li>
                   ))}
                 </ol>
